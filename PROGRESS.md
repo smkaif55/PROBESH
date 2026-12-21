@@ -5,7 +5,8 @@
 03a. Local TypeScript HTTP prototype and PostgreSQL migration. Use Node 26, npm ci, npm run check and npm test. Integration tests create an isolated PGlite database and synthetic sessions. Docker was unavailable.
 03b. Synthetic ticket exchange, session issuance and logout, CSRF checks and local rate limits. See backend/README.md. Run npm run check and npm test. Checkpoint history lives on main while Windows HEAD still points to master. Compare working files with main using a temporary index populated by git read-tree main.
 03c. Added configurable signed access-token exchange, restricted database roles and manual cleanup. Verified with synthetic keys and embedded PostgreSQL only. See backend/README.md. Live provider selection, standalone PostgreSQL verification and cleanup scheduling remain open.
-03d. Next connect the local demo UI to synthetic sessions. Keep real credentials and applicant data out of the prototype.
+03d. Connected bilingual synthetic profile UI. Run Start-Demo.cmd on Windows or npm run demo. The terminal prints a local URL and ticket. Press Enter there for another ticket. Data survives page reloads only while the server runs. Run npm run test:browser with Chrome installed alongside npm test and npm run check.
+04a. Next build shortlist and task tracking with student isolation tests. Keep real credentials and applicant data out of the prototype.
 04. Connect bilingual mobile UI, profiles, shortlist, tasks and reminders. Review branding against the SRS.
 05. Verify security, accessibility, recovery and performance on owned staging. Select hosting and budget before deployment. No real student records in development.
 

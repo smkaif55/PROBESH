@@ -21,6 +21,7 @@ test('PostgreSQL profile boundary',async t=>{
   t.after(()=>db.close())
   await db.exec(await readFile(new URL('./001.sql',import.meta.url),'utf8'))
   await db.exec(await readFile(new URL('./002.sql',import.meta.url),'utf8'))
+  for(const file of ['003.sql','004.sql']) await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
   async function student(){
     const id=randomUUID(), token=randomBytes(32).toString('hex')
     await db.query('INSERT INTO students VALUES ($1)',[id])
@@ -40,11 +41,12 @@ test('PostgreSQL profile boundary',async t=>{
       headers:{authorization:'Bearer '+token,'content-type':'application/json'}
     })
   }
-  const grades={ssc:345,hsc:500}
+  const grades={ssc:345,hsc:500,math:400}
+  assert.equal((await request(a,{...grades,math:501})).status,400)
   assert.equal((await request('')).status,401)
   assert.equal((await request('0'.repeat(64),grades)).status,401)
   assert.equal((await request(a,grades)).status,200)
-  assert.deepEqual(await (await request(b)).json(),{ssc:null,hsc:null})
+  assert.deepEqual(await (await request(b)).json(),{ssc:null,hsc:null,math:null})
   assert.equal((await request(b,{...grades,student_id:a})).status,400)
   assert.equal((await request(b,{ssc:501,hsc:0})).status,400)
   assert.equal((await request(b,'x'.repeat(600))).status,413)

@@ -1,0 +1,56 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright-core'
+import {PGlite} from '@electric-sql/pglite'
+import {randomBytes,randomUUID} from 'node:crypto'
+import {readFile} from 'node:fs/promises'
+import {api,digest} from './api.mts'
+
+test('demo profile in Chrome', async t=>{
+  const db=new PGlite()
+  t.after(()=>db.close())
+  for(const file of ['001.sql','002.sql','003.sql','004.sql'])
+    await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
+  const id=randomUUID(), token=randomBytes(32).toString('hex')
+  await db.query('INSERT INTO students VALUES ($1)',[id])
+  await db.query("INSERT INTO login_tickets VALUES ($1,$2,now()+interval '5 minutes')",[digest(token),id])
+  const server=api((sql,args)=>db.query(sql,args),'demo')
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>{server.close()})
+  const browser=await chromium.launch({channel:'chrome',headless:true})
+  t.after(()=>browser.close())
+  const page=await browser.newPage({viewport:{width:360,height:800}})
+  page.setDefaultTimeout(4000)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto('http://127.0.0.1:'+server.address().port)
+  await page.fill('#ticket',token)
+  await page.click('#login')
+  await page.waitForSelector('#save')
+  await page.click('#lang')
+  await page.fill('#ssc','৩.৫')
+  await page.fill('#hsc','৪')
+  await page.fill('#math','৫.১')
+  await page.click('#save')
+  await page.getByText(/গণিত ঐচ্ছিক/).waitFor()
+  await page.fill('#math','৪.৫')
+  await page.click('#save')
+  await page.getByText('গ্রেড সংরক্ষিত হয়েছে').waitFor()
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await page.reload()
+  await page.waitForSelector('#save')
+  assert.deepEqual(await page.locator('input[inputmode]').evaluateAll(list=>list.map(i=>i.value)),['3.50','4.00','4.50'])
+  await page.click('#check')
+  assert.equal(await page.locator('article p').count(),3)
+  await page.click('#logout')
+  await page.getByText('Signed out',{exact:true}).waitFor()
+  assert.equal(await page.inputValue('#math'),'')
+  await page.reload()
+  await page.waitForSelector('#login:enabled')
+  assert.equal(await page.inputValue('#ssc'),'')
+  await page.setViewportSize({width:1280,height:900})
+  await page.goto(new URL('../public/index.html',import.meta.url).href)
+  assert.equal(await page.locator('article').count(),3)
+  assert.equal(await page.isVisible('#account'),false)
+  assert.deepEqual(errors,[])
+})

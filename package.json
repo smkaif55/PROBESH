@@ -1,6 +1,7 @@
 {
   "private": true,
   "scripts": {
+    "test:browser": "node --test backend/browser.test.mjs",
     "prune:sessions": "node backend/prune.mts",
     "demo": "node backend/demo.mts",
     "test": "node --test rules.test.js catalogue.test.js backend/api.test.mts backend/identity.test.mts",
@@ -13,5 +14,8 @@
     "jose": "^6.3.1",
     "pg": "^8.23.1",
     "typescript": "^7.1.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

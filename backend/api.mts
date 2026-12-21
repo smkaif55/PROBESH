@@ -1,6 +1,7 @@
 import {createServer} from 'node:http'
 import {createHash,randomBytes} from 'node:crypto'
 import {limiter} from './limits.mts'
+import {readFile} from 'node:fs/promises'
 import type {verifier} from './identity.mts'
 
 type Query = (sql:string, args:unknown[]) => Promise<{rows:unknown[]}>
@@ -30,6 +31,13 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
       if(req.headers.host!==origin.slice(7) ||
          (req.headers.origin!==undefined && req.headers.origin!==origin))
         return reply(403,{error:'origin'})
+      if(identity==='demo' && req.method==='GET' && req.url &&
+         ['/','/index.html','/catalogue.js','/demo.js','/profile.js','/match.js'].includes(req.url)){
+        const file=req.url==='/'?'/index.html':req.url
+        res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8')
+        res.setHeader('Content-Security-Policy',"frame-ancestors 'none'")
+        return res.end(await readFile(new URL('../public'+file,import.meta.url)))
+      }
       if(req.url==='/api/v1/health' && req.method==='GET') return reply(200,{alive:true})
       const bearer = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization ?? '')?.[1]
       const cookie=/(?:^|; *)probesh=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie??'')?.[1]
@@ -78,7 +86,7 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
         return reply(200,{authenticated:false})
       }
       if(req.method==='GET'){
-        const {rows}=await query('SELECT p.ssc,p.hsc FROM ('+owner+') s LEFT JOIN profiles p USING(student_id)',[key])
+        const {rows}=await query('SELECT p.ssc,p.hsc,p.math FROM ('+owner+') s LEFT JOIN profiles p USING(student_id)',[key])
         return rows.length ? reply(200,rows[0]) : reply(401,{error:'unauthorized'})
       }
       if(req.method!=='PUT') return reply(405,{error:'method'})
@@ -92,13 +100,14 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
       }
       let data
       try { data=JSON.parse(body) } catch { return reply(400,{error:'invalid_json'}) }
-      if(!data || Object.keys(data).sort().join(',')!=='hsc,ssc' ||
+      if(!data || !['hsc,ssc','hsc,math,ssc'].includes(Object.keys(data).sort().join(',')) ||
+         (data.math!=null && (!Number.isInteger(data.math)||data.math<0||data.math>500)) ||
          ![data.ssc,data.hsc].every(v=>Number.isInteger(v)&&v>=0&&v<=500))
         return reply(400,{error:'invalid_grades'})
-      const {rows}=await query(`INSERT INTO profiles(student_id,ssc,hsc)
-        SELECT student_id,$2,$3 FROM sessions WHERE digest=$1 AND expires_at>now()
-        ON CONFLICT(student_id) DO UPDATE SET ssc=excluded.ssc,hsc=excluded.hsc
-        RETURNING ssc,hsc`,[key,data.ssc,data.hsc])
+      const {rows}=await query(`INSERT INTO profiles(student_id,ssc,hsc,math)
+        SELECT student_id,$2,$3,$4 FROM sessions WHERE digest=$1 AND expires_at>now()
+        ON CONFLICT(student_id) DO UPDATE SET ssc=excluded.ssc,hsc=excluded.hsc,math=excluded.math
+        RETURNING ssc,hsc,math`,[key,data.ssc,data.hsc,data.math??null])
       return rows.length ? reply(200,rows[0]) : reply(401,{error:'unauthorized'})
     } catch { reply(503,{error:'unavailable'}) }
   })

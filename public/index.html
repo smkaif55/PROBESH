@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>PROBESH • Demo</title>
 <style>
 body{background:#f1f6f4;color:#103933;font:112%/1.55 system-ui;margin:6vh auto;padding:0 5%;max-width:640px}
@@ -12,15 +12,26 @@ h1{line-height:1.2;margin:.6em 0}small{color:#904407;font-weight:bold}
 input,button{font:inherit;border:1px solid #52756f;border-radius:6px;padding:.55em .9em}
 input{display:block;width:100%;box-sizing:border-box;margin:.3em 0 1em}
 button{background:#096354;color:white;cursor:pointer}output{display:block;margin-top:1em;font-weight:600}
+#account{padding:1em;background:#eff7f5;margin-bottom:1em}
+#logout{background:transparent;color:#096354}
+#save{margin-top:.5em}button:disabled{opacity:.65}
+article{border-top:1px solid #c6ddd9;margin-top:1.5em}h2{margin-bottom:.2em}
 </style>
 <header><b>PROBESH</b><button id="lang">বাংলা</button></header>
 <main>
 <small id="demo"></small><h1 id="heading"></h1><p id="info"></p>
+<section id="account" hidden>
+<div id="signin"><label><span id="prompt"></span><input type="password" autocomplete="off" maxlength="64" id="ticket"></label>
+<button id="login"></button></div>
+<button id="logout" hidden></button>
+<output id="status" aria-live="polite"></output></section>
 <label>SSC GPA<input autocomplete="off" inputmode="decimal" id="ssc"></label>
 <label>HSC GPA<input autocomplete="off" inputmode="decimal" id="hsc"></label>
 <label><span id="subject"></span><input autocomplete="off" inputmode="decimal" id="math"></label>
 <button id="check"></button>
+<button id="save" hidden></button>
+<output id="feedback" aria-live="polite"></output>
 <section aria-live="polite" id="result"></section>
 </main>
-<script src="demo.js"></script><script src="match.js"></script><script src="catalogue.js"></script>
+<script src="demo.js"></script><script src="match.js"></script><script src="catalogue.js"></script><script src="profile.js"></script>
 </html>

@@ -1,5 +1,9 @@
 # Local profile API
 
+Open http://127.0.0.1:3100/ after starting the demo and paste the terminal ticket into the sign-in box. Press Enter in the terminal for another ticket. Use fictional grades only. All local ticket holders share a single demo student. Stop with Ctrl+C. Opening public/index.html directly keeps the comparison tool offline without profile controls.
+
+Apply 004.sql after the first three migrations for optional maths grade storage. PUT replaces all grades and clears maths if omitted. Run `npm run test:browser` with Chrome installed for the end-to-end demo check.
+
 Run `npm ci`, `npm run check` and `npm test` from the root. Tests apply 001.sql in memory and exercise HTTP on loopback. No credentials are required.
 
 Run `npm run demo` for an ephemeral synthetic account. The console prints a five-minute single-use ticket. Exchange it with POST /api/v1/login using Authorization Bearer, Origin http://127.0.0.1:3100 and X-Probesh set to 1. Keep the returned HttpOnly cookie. Cookie writes and POST /api/v1/logout require the same Origin and X-Probesh headers. Logout revokes the current session. Restarting the demo discards all data.
