@@ -1,12 +1,13 @@
 import {createServer} from 'node:http'
 import {createHash,randomBytes} from 'node:crypto'
 import {limiter} from './limits.mts'
+import type {verifier} from './identity.mts'
 
 type Query = (sql:string, args:unknown[]) => Promise<{rows:unknown[]}>
 export const digest = (token:string) => createHash('sha256').update(token).digest('hex')
 const owner = 'SELECT student_id FROM sessions WHERE digest=$1 AND expires_at>now()'
 
-export function api(query:Query) {
+export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
   const traffic=limiter(120), attempts=limiter(5)
   return createServer({requestTimeout:10000,headersTimeout:5000,maxHeaderSize:8192}, async (req,res)=>{
     res.setHeader('Cache-Control','no-store')
@@ -38,6 +39,24 @@ export function api(query:Query) {
       }
       if(login){
         if(req.method!=='POST') return reply(405,{error:'method'})
+        if(identity!=='demo'){
+          const jwt=/^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/.exec(req.headers.authorization??'')?.[1]
+          const user=jwt && await identity(jwt)
+          if(!user) return reply(401,{error:'unauthorized'})
+          const fresh=randomBytes(32).toString('hex')
+          const ttl=Math.min(1800,user.expires-Math.ceil(Date.now()/1000))
+          if(ttl<1) return reply(401,{error:'unauthorized'})
+          const {rows}=await query(`WITH claimed AS (
+            INSERT INTO redeemed_tokens VALUES ($1,to_timestamp($2))
+            ON CONFLICT DO NOTHING RETURNING 1
+          ) INSERT INTO sessions SELECT $3,i.student_id,least(now()+interval '30 minutes',to_timestamp($2))
+            FROM identities i CROSS JOIN claimed WHERE i.issuer=$4 AND i.subject=$5
+            AND to_timestamp($2)>now() RETURNING 1`,
+            [digest(JSON.stringify([user.issuer,user.id])),user.expires,digest(fresh),user.issuer,user.subject])
+          if(!rows.length) return reply(401,{error:'unauthorized'})
+          res.setHeader('Set-Cookie','probesh='+fresh+attrs+ttl)
+          return reply(200,{authenticated:true})
+        }
         if(!bearer) return reply(401,{error:'unauthorized'})
         const fresh=randomBytes(32).toString('hex')
         const {rows}=await query(`WITH claimed AS (

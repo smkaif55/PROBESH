@@ -28,7 +28,7 @@ test('PostgreSQL profile boundary',async t=>{
     return token
   }
   const a=await student(), b=await student()
-  const server=api((sql,args)=>db.query(sql,args))
+  const server=api((sql,args)=>db.query(sql,args),'demo')
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>{server.close()})
   const addr=server.address()

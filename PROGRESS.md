@@ -4,7 +4,8 @@
 02. Offline demo catalogue with fixed Dhaka date 2026-12-21 and fictional evidence IDs. Run node --test. Try 3, 3.5 and 3 to see the revised maths requirement. Browser review pending.
 03a. Local TypeScript HTTP prototype and PostgreSQL migration. Use Node 26, npm ci, npm run check and npm test. Integration tests create an isolated PGlite database and synthetic sessions. Docker was unavailable.
 03b. Synthetic ticket exchange, session issuance and logout, CSRF checks and local rate limits. See backend/README.md. Run npm run check and npm test. Checkpoint history lives on main while Windows HEAD still points to master. Compare working files with main using a temporary index populated by git read-tree main.
-03c. Next connect managed identity, add expired-record cleanup and verify standalone PostgreSQL roles. Keep this prototype off the public network.
+03c. Added configurable signed access-token exchange, restricted database roles and manual cleanup. Verified with synthetic keys and embedded PostgreSQL only. See backend/README.md. Live provider selection, standalone PostgreSQL verification and cleanup scheduling remain open.
+03d. Next connect the local demo UI to synthetic sessions. Keep real credentials and applicant data out of the prototype.
 04. Connect bilingual mobile UI, profiles, shortlist, tasks and reminders. Review branding against the SRS.
 05. Verify security, accessibility, recovery and performance on owned staging. Select hosting and budget before deployment. No real student records in development.
 

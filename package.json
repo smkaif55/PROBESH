@@ -1,14 +1,16 @@
 {
   "private": true,
   "scripts": {
+    "prune:sessions": "node backend/prune.mts",
     "demo": "node backend/demo.mts",
-    "test": "node --test rules.test.js catalogue.test.js backend/api.test.mts",
-    "check": "tsc --noEmit --strict --skipLibCheck --types node --target es2023 --module nodenext --allowImportingTsExtensions backend/api.test.mts backend/server.mts backend/demo.mts"
+    "test": "node --test rules.test.js catalogue.test.js backend/api.test.mts backend/identity.test.mts",
+    "check": "tsc --noEmit --strict --skipLibCheck --types node --target es2023 --module nodenext --allowImportingTsExtensions backend/api.test.mts backend/server.mts backend/demo.mts backend/prune.mts backend/identity.test.mts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "jose": "^6.3.1",
     "pg": "^8.23.1",
     "typescript": "^7.1.2"
   }
