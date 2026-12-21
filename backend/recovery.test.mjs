@@ -7,7 +7,7 @@ import {PGlite} from '@electric-sql/pglite'
 test('transaction rollback, snapshot restore, revoke restored credentials and erase student',async t=>{
   const db=new PGlite()
   t.after(()=>db.close())
-  for(const file of ['001','002','003','004','005','006'])
+  for(const file of ['001','002','003','004','005','006','007'])
     await db.exec(await readFile(new URL(file+'.sql',import.meta.url),'utf8'))
   const id=randomUUID()
   await db.query('INSERT INTO students VALUES ($1)',[id])

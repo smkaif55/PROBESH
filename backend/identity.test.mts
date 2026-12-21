@@ -6,17 +6,18 @@ import {PGlite} from '@electric-sql/pglite'
 import {generateKeyPair,SignJWT} from 'jose'
 import {verifier} from './identity.mts'
 import {api} from './api.mts'
-import {cleanup} from './cleanup.mts'
+import {checkCleanup,cleanup} from './cleanup.mts'
 import {checkRuntime,scoped} from './scope.mts'
 
 test('managed identity exchange, restricted roles and cleanup',async t=>{
   const db=new PGlite()
   t.after(()=>db.close())
-  for(const file of ['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql']){
+  for(const file of ['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql','007.sql']){
     await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
   }
   const issuer='https://issuer.invalid'
   assert.deepEqual((await db.query(checkRuntime)).rows,[{safe:false}])
+  assert.deepEqual((await db.query(checkCleanup)).rows,[{safe:false}])
   const other=randomUUID()
   await db.query('INSERT INTO students VALUES ($1)',[other])
   await db.query('INSERT INTO profiles VALUES ($1,123,222,300)',[other])
@@ -74,6 +75,9 @@ test('managed identity exchange, restricted roles and cleanup',async t=>{
     assert.equal((await tx.query('UPDATE profiles SET hsc=0 WHERE student_id=$1 RETURNING hsc',[other])).rows.length,0)
   })
   await db.exec('RESET ROLE; SET ROLE probesh_cleanup')
+  assert.deepEqual((await db.query(checkCleanup)).rows,[{safe:true}])
+  await assert.rejects(db.exec('SELECT student_id FROM sessions'),/permission denied/)
+  await assert.rejects(db.exec('SELECT student_id FROM login_tickets'),/permission denied/)
   await assert.rejects(db.exec('SELECT * FROM profiles'),/permission denied/)
   await cleanup(sql=>db.query(sql))
   assert.equal((await db.query('SELECT digest FROM sessions')).rows.length,1)

@@ -8,7 +8,9 @@ Run `npm ci`, `npm run check` and `npm test` from the root. Tests apply 001.sql 
 
 Run `npm run demo` for an ephemeral synthetic account. The console prints a five-minute single-use ticket. Exchange it with POST /api/v1/login using Authorization Bearer, Origin http://127.0.0.1:3100 and X-Probesh set to 1. Keep the returned HttpOnly cookie. Cookie writes and POST /api/v1/logout require the same Origin and X-Probesh headers. Logout revokes the current session. Restarting the demo discards all data.
 
-For standalone tests apply 001.sql through 006.sql once in order to an empty dedicated PostgreSQL cluster as migration owner with CREATEROLE. Use distinct non-owner login accounts inheriting only probesh_api for DATABASE_URL and probesh_cleanup for CLEANUP_DATABASE_URL. Keep the cleanup credential out of the server process. Run `npm run prune:sessions` separately to delete up to 500 expired rows per table per invocation. Scheduling is pending.
+For standalone tests apply 001.sql through 007.sql once in order to an empty dedicated PostgreSQL cluster as migration owner with CREATEROLE. Use distinct non-owner login accounts inheriting only probesh_api for DATABASE_URL and probesh_cleanup for CLEANUP_DATABASE_URL. Keep the cleanup credential out of the server process. Run `npm run prune:sessions` separately to delete up to 500 expired rows per table per invocation. Scheduling is pending.
+
+Migration 007 limits the cleanup role to reading digests and expiration times in the three temporary credential tables. The cleanup job checks its role before executing. Its DELETE permission still covers those tables, so protect and rotate its credential separately.
 
 Migration 006 enforces row policies on plans and profiles. The server checks the runtime role before listening. It binds the first SQL parameter as the session digest only inside the current transaction. Every query on those two tables must keep that contract. The application still filters by owner explicitly. The runtime role has broad session access, so database credential compromise remains a separate risk. Do not grant the demo role in standalone environments.
 

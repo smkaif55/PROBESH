@@ -6,3 +6,12 @@ node_modules/
 /reference.png
 /thumb.png
 /preview-*.png
+*.dump
+*.backup
+*.pem
+*.key
+*.p12
+*.log
+*.bundle
+.npmrc
+coverage/

@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises'
 import {scoped,checkRuntime} from './scope.mts'
 
 export async function prepareDemo(db:PGlite){
-  for(const file of ['001','002','003','004','005','006'])
+  for(const file of ['001','002','003','004','005','006','007'])
     await db.exec(await readFile(new URL(file+'.sql',import.meta.url),'utf8'))
   // Only the disposable in-memory server can redeem local tickets.
   await db.exec('CREATE ROLE demo_api NOLOGIN; GRANT probesh_api TO demo_api; GRANT SELECT, DELETE ON login_tickets TO demo_api')

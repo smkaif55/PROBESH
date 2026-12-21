@@ -6,7 +6,7 @@ A bilingual admissions planner for Bangladesh. The local demonstration uses thre
 
 Use Node 26 and run `npm ci` after cloning. Run `npm run demo` or open Start-Demo.cmd on Windows. Open http://127.0.0.1:3100/ and paste the single-use ticket printed in the terminal. Press Enter there for a fresh ticket. Use sample grades only. Stop with Ctrl+C.
 
-All tickets on one demo server share a fictional student. The profile and plan survive reloads and sign-out until that process stops. A power cut clears this temporary database. Source checkpoints are separate. The demo uses in-memory PGlite. For standalone development read [the backend setup](backend/README.md) and apply migrations 001 through 006 in order.
+All tickets on one demo server share a fictional student. The profile and plan survive reloads and sign-out until that process stops. A power cut clears this temporary database. Source checkpoints are separate. The demo uses in-memory PGlite. For standalone development read [the backend setup](backend/README.md) and apply migrations 001 through 007 in order.
 
 ## Try the planner
 
