@@ -1,8 +1,9 @@
 {
   "private": true,
   "scripts": {
+    "demo": "node backend/demo.mts",
     "test": "node --test rules.test.js catalogue.test.js backend/api.test.mts",
-    "check": "tsc --noEmit --strict --skipLibCheck --types node --target es2023 --module nodenext --allowImportingTsExtensions backend/api.test.mts backend/server.mts"
+    "check": "tsc --noEmit --strict --skipLibCheck --types node --target es2023 --module nodenext --allowImportingTsExtensions backend/api.test.mts backend/server.mts backend/demo.mts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

@@ -1,11 +1,13 @@
 import {createServer} from 'node:http'
-import {createHash} from 'node:crypto'
+import {createHash,randomBytes} from 'node:crypto'
+import {limiter} from './limits.mts'
 
 type Query = (sql:string, args:unknown[]) => Promise<{rows:unknown[]}>
 export const digest = (token:string) => createHash('sha256').update(token).digest('hex')
 const owner = 'SELECT student_id FROM sessions WHERE digest=$1 AND expires_at>now()'
 
 export function api(query:Query) {
+  const traffic=limiter(120), attempts=limiter(5)
   return createServer({requestTimeout:10000,headersTimeout:5000,maxHeaderSize:8192}, async (req,res)=>{
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Content-Type','application/json')
@@ -15,11 +17,47 @@ export function api(query:Query) {
       res.end(JSON.stringify(data))
     }
     try {
+      const ip=req.socket.remoteAddress ?? 'unknown'
+      const login=req.url==='/api/v1/login'
+      const logout=req.url==='/api/v1/logout'
+      const retry=traffic(ip) || (login && attempts(ip))
+      if(retry){
+        res.setHeader('Retry-After',retry)
+        return reply(429,{error:'rate_limited'})
+      }
+      const origin='http://127.0.0.1:'+req.socket.localPort
+      if(req.headers.host!==origin.slice(7) ||
+         (req.headers.origin!==undefined && req.headers.origin!==origin))
+        return reply(403,{error:'origin'})
       if(req.url==='/api/v1/health' && req.method==='GET') return reply(200,{alive:true})
-      if(req.url!=='/api/v1/me/profile') return reply(404,{error:'not_found'})
-      const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization ?? '')?.[1]
+      const bearer = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization ?? '')?.[1]
+      const cookie=/(?:^|; *)probesh=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie??'')?.[1]
+      const attrs='; HttpOnly; SameSite=Strict; Path=/api/v1; Max-Age='
+      if(login || logout || (cookie && req.method!=='GET')){
+        if(req.headers.origin!==origin || req.headers['x-probesh']!=='1') return reply(403,{error:'csrf'})
+      }
+      if(login){
+        if(req.method!=='POST') return reply(405,{error:'method'})
+        if(!bearer) return reply(401,{error:'unauthorized'})
+        const fresh=randomBytes(32).toString('hex')
+        const {rows}=await query(`WITH claimed AS (
+          DELETE FROM login_tickets WHERE digest=$1 AND expires_at>now() RETURNING student_id
+        ) INSERT INTO sessions SELECT $2,student_id,now()+interval '30 minutes'
+          FROM claimed RETURNING 1`,[digest(bearer),digest(fresh)])
+        if(!rows.length) return reply(401,{error:'unauthorized'})
+        res.setHeader('Set-Cookie','probesh='+fresh+attrs+'1800')
+        return reply(200,{authenticated:true})
+      }
+      if(!logout && req.url!=='/api/v1/me/profile') return reply(404,{error:'not_found'})
+      const token = cookie ?? bearer
       if(!token) return reply(401,{error:'unauthorized'})
       const key=digest(token)
+      if(logout){
+        if(req.method!=='POST') return reply(405,{error:'method'})
+        await query('DELETE FROM sessions WHERE digest=$1',[key])
+        res.setHeader('Set-Cookie','probesh='+attrs+'0')
+        return reply(200,{authenticated:false})
+      }
       if(req.method==='GET'){
         const {rows}=await query('SELECT p.ssc,p.hsc FROM ('+owner+') s LEFT JOIN profiles p USING(student_id)',[key])
         return rows.length ? reply(200,rows[0]) : reply(401,{error:'unauthorized'})

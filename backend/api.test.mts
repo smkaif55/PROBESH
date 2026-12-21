@@ -4,11 +4,23 @@ import {randomBytes,randomUUID} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {PGlite} from '@electric-sql/pglite'
 import {api,digest} from './api.mts'
+import {limiter} from './limits.mts'
+
+test('limits reset and isolate clients',()=>{
+  let now=0
+  const limit=limiter(1,()=>now)
+  assert.equal(limit('a'),0)
+  assert.equal(limit('a'),60)
+  assert.equal(limit('b'),0)
+  now=60000
+  assert.equal(limit('a'),0)
+})
 
 test('PostgreSQL profile boundary',async t=>{
   const db=new PGlite()
   t.after(()=>db.close())
   await db.exec(await readFile(new URL('./001.sql',import.meta.url),'utf8'))
+  await db.exec(await readFile(new URL('./002.sql',import.meta.url),'utf8'))
   async function student(){
     const id=randomUUID(), token=randomBytes(32).toString('hex')
     await db.query('INSERT INTO students VALUES ($1)',[id])
@@ -45,4 +57,27 @@ test('PostgreSQL profile boundary',async t=>{
   assert.equal((await request(a,grades)).status,401)
   await db.query('DELETE FROM sessions WHERE digest=$1',[digest(b)])
   assert.equal((await request(b)).status,401)
+  const origin=new URL(url).origin
+  const headers={origin,'x-probesh':'1'}
+  const ticket=randomBytes(32).toString('hex')
+  await db.query("INSERT INTO login_tickets SELECT $1,student_id,now()+interval '5 minutes' FROM profiles WHERE ssc=345",[digest(ticket)])
+  const login=()=>fetch(origin+'/api/v1/login',{method:'POST',headers:{...headers,authorization:'Bearer '+ticket}})
+  const response1=await login()
+  assert.equal(response1.status,200)
+  const raw=response1.headers.get('set-cookie')!
+  assert.match(raw,/HttpOnly; SameSite=Strict; Path=\/api\/v1; Max-Age=1800/)
+  const cookie=raw.split(';')[0]
+  assert.equal((await login()).status,401)
+  assert.deepEqual(await (await fetch(url,{headers:{cookie}})).json(),grades)
+  const update={method:'PUT',body:JSON.stringify(grades)}
+  assert.equal((await fetch(url,{...update,headers:{cookie,origin}})).status,403)
+  assert.equal((await fetch(url,{...update,headers:{cookie,...headers,'content-type':'application/json'}})).status,200)
+  const logout=(source:string)=>fetch(origin+'/api/v1/logout',{method:'POST',headers:{...headers,cookie,origin:source}})
+  assert.equal((await logout('https://example.invalid')).status,403)
+  assert.equal((await logout(origin)).status,200)
+  assert.equal((await fetch(url,{headers:{cookie}})).status,401)
+  for(let i=0;i<3;i++) assert.equal((await login()).status,401)
+  const blocked=await login()
+  assert.equal(blocked.status,429)
+  assert.ok(Number(blocked.headers.get('retry-after'))>0)
 })
