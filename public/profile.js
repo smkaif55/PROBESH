@@ -26,6 +26,7 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
   }
   function clear(){
     active=false
+    planner.signout()
     for(const input of inputs) input.value=''
     checked=false
     render()
@@ -65,6 +66,7 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
         const profile=await request('me/profile')
         active=true
         fields.forEach((key,i)=>{inputs[i].value=profile[key]==null?'':(profile[key]/100).toFixed(2)})
+        await planner.connect()
         checked=false
         render()
       }
@@ -72,6 +74,9 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
       if(error===401){
         if(active) clear()
         message=action==='restore'?'':'denied'
+      }else if(action==='restore' && !navigator.onLine){
+        el('account').hidden=true
+        el('notice').textContent=t('Offline · Catalogue only','অফলাইন · শুধু তালিকা')
       }else message=error===429?'limit':'failed'
     }finally{busy=false;draw()}
   }

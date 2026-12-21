@@ -6,7 +6,9 @@
 03b. Synthetic ticket exchange, session issuance and logout, CSRF checks and local rate limits. See backend/README.md. Run npm run check and npm test. Checkpoint history lives on main while Windows HEAD still points to master. Compare working files with main using a temporary index populated by git read-tree main.
 03c. Added configurable signed access-token exchange, restricted database roles and manual cleanup. Verified with synthetic keys and embedded PostgreSQL only. See backend/README.md. Live provider selection, standalone PostgreSQL verification and cleanup scheduling remain open.
 03d. Connected bilingual synthetic profile UI. Run Start-Demo.cmd on Windows or npm run demo. The terminal prints a local URL and ticket. Press Enter there for another ticket. Data survives page reloads only while the server runs. Run npm run test:browser with Chrome installed alongside npm test and npm run check.
-04a. Next build shortlist and task tracking with student isolation tests. Keep real credentials and applicant data out of the prototype.
+04a. Migration 005 and the student-owned plan API are committed at 69c6877. Cross-student reads and stale updates are covered by tests.
+04b–d. Bilingual demo, Gate icon, two themes, search, shortlist, manual tracker, reminders, calendar and public offline shell implemented. Chrome checks are documented in README.md. Use only synthetic data. Restart an older demo process before testing the new version.
+05. Next verify official public sources, harden deployment configuration, run accessibility, performance and recovery reviews and test owned staging. No production rollout or live applicant data yet.
 04. Connect bilingual mobile UI, profiles, shortlist, tasks and reminders. Review branding against the SRS.
 05. Verify security, accessibility, recovery and performance on owned staging. Select hosting and budget before deployment. No real student records in development.
 

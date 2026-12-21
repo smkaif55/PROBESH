@@ -32,9 +32,10 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
          (req.headers.origin!==undefined && req.headers.origin!==origin))
         return reply(403,{error:'origin'})
       if(identity==='demo' && req.method==='GET' && req.url &&
-         ['/','/index.html','/catalogue.js','/demo.js','/profile.js','/match.js'].includes(req.url)){
+         ['/','/index.html','/catalogue.js','/demo.js','/profile.js','/match.js','/style.css','/gate.svg','/campus.svg','/app.webmanifest','/sw.js','/planner.js','/dates.js','/gate192.png','/gate512.png','/manrope.woff2','/hind.woff2','/cormorant.woff2'].includes(req.url)){
         const file=req.url==='/'?'/index.html':req.url
-        res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8')
+        const mime:Record<string,string>={js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml',png:'image/png',woff2:'font/woff2',webmanifest:'application/manifest+json'}
+        res.setHeader('Content-Type',mime[file.split('.').pop()!])
         res.setHeader('Content-Security-Policy',"frame-ancestors 'none'")
         return res.end(await readFile(new URL('../public'+file,import.meta.url)))
       }

@@ -4,11 +4,14 @@
     "test:browser": "node --test backend/browser.test.mjs",
     "prune:sessions": "node backend/prune.mts",
     "demo": "node backend/demo.mts",
-    "test": "node --test rules.test.js catalogue.test.js backend/api.test.mts backend/identity.test.mts",
+    "test": "node --test rules.test.js catalogue.test.js dates.test.js backend/api.test.mts backend/identity.test.mts",
     "check": "tsc --noEmit --strict --skipLibCheck --types node --target es2023 --module nodenext --allowImportingTsExtensions backend/api.test.mts backend/server.mts backend/demo.mts backend/prune.mts backend/identity.test.mts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/hind-siliguri": "^5.3.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "jose": "^6.3.1",
@@ -16,6 +19,7 @@
     "typescript": "^7.1.2"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "playwright-core": "^1.66.1"
   }
 }

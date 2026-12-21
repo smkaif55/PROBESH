@@ -3,3 +3,6 @@ docs/*Handoff.md
 .env*
 node_modules/
 .next/
+/reference.png
+/thumb.png
+/preview-*.png

@@ -1,37 +1,40 @@
 <!doctype html>
-<html lang="en">
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>PROBESH • Demo</title>
-<style>
-body{background:#f1f6f4;color:#103933;font:112%/1.55 system-ui;margin:6vh auto;padding:0 5%;max-width:640px}
-header{display:flex;align-items:center;justify-content:space-between;letter-spacing:.15em}
-main{background:white;padding:6%;margin-top:2rem;border-top:5px solid #087563}
-h1{line-height:1.2;margin:.6em 0}small{color:#904407;font-weight:bold}
-input,button{font:inherit;border:1px solid #52756f;border-radius:6px;padding:.55em .9em}
-input{display:block;width:100%;box-sizing:border-box;margin:.3em 0 1em}
-button{background:#096354;color:white;cursor:pointer}output{display:block;margin-top:1em;font-weight:600}
-#account{padding:1em;background:#eff7f5;margin-bottom:1em}
-#logout{background:transparent;color:#096354}
-#save{margin-top:.5em}button:disabled{opacity:.65}
-article{border-top:1px solid #c6ddd9;margin-top:1.5em}h2{margin-bottom:.2em}
-</style>
-<header><b>PROBESH</b><button id="lang">বাংলা</button></header>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<title>PROBESH · Admissions</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="gate.svg">
+<link rel="manifest" href="app.webmanifest"></head>
+<body>
+<header><div class="brand"><img src="gate.svg" width="46" height="46" alt="">PROBESH</div>
+<nav id="nav"></nav>
+<div class="tools"><button id="theme"></button><button id="lang"></button></div></header>
 <main>
-<small id="demo"></small><h1 id="heading"></h1><p id="info"></p>
+<div class="strip"><small id="demo"></small><span id="summary"></span></div>
+<section class="hero"><div><h1 id="heading"></h1><div id="info"></div></div><img alt="" src="campus.svg"></section>
+<div id="notice" role="status"></div>
+<a id="jump" href="#query"></a>
+<div class="layout">
+<aside>
 <section id="account" hidden>
 <div id="signin"><label><span id="prompt"></span><input type="password" autocomplete="off" maxlength="64" id="ticket"></label>
 <button id="login"></button></div>
 <button id="logout" hidden></button>
 <output id="status" aria-live="polite"></output></section>
-<label>SSC GPA<input autocomplete="off" inputmode="decimal" id="ssc"></label>
-<label>HSC GPA<input autocomplete="off" inputmode="decimal" id="hsc"></label>
+<h2 id="grades"></h2>
+<div class="pair"><label>SSC GPA<input autocomplete="off" inputmode="decimal" id="ssc"></label>
+<label>HSC GPA<input autocomplete="off" inputmode="decimal" id="hsc"></label></div>
 <label><span id="subject"></span><input autocomplete="off" inputmode="decimal" id="math"></label>
 <button id="check"></button>
 <button id="save" hidden></button>
 <output id="feedback" aria-live="polite"></output>
+</aside>
+<div class="content">
+<div id="filters"><label><span id="find"></span><input type="search" id="query"></label>
+<label><span id="filter"></span><select id="university"></select></label></div>
+<div id="planFeedback" role="status"></div>
 <section aria-live="polite" id="result"></section>
-</main>
-<script src="demo.js"></script><script src="match.js"></script><script src="catalogue.js"></script><script src="profile.js"></script>
-</html>
+</div></div></main>
+<script src="demo.js"></script><script src="match.js"></script><script src="dates.js"></script><script src="planner.js"></script><script src="catalogue.js"></script><script src="profile.js"></script>
+</body></html>

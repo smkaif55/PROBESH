@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 200">
+<defs>
+<g id="bay"><path d="M0 167V99h36v68M5 165v-36a13 13 0 0 1 26 0v36M8 166v-36a10 10 0 0 1 20 0v36M18 120v46M8 138h20M8 146h20M0 106h36M3 108v58"/></g>
+<g id="wing"><use href="#bay" x="0"/><use href="#bay" x="36"/><use href="#bay" x="72"/><path d="M-5 99H112v-6H-5ZM0 93V82h108v11M0 85h108M3 89h102" stroke-dasharray="4 1"/></g>
+<g id="tree"><path d="M0 175q4-35-1-74m2 49-14-24m15 13 12-27M0 157l19-23M0 152c-37 5-31-24-24-25-10-19 3-32 8-30C-13 64 15 71 15 95q18 4 10 29 11 23-25 28Z"/></g>
+</defs>
+<circle cx="253" cy="99" r="88" fill="#D0AC7C" opacity=".48"/>
+<g stroke="#D4B38C" stroke-width="1.4" fill="none" stroke-linejoin="round">
+<use href="#wing" x="88"/><use href="#wing" x="302"/>
+<path d="M196 168V77h106v91M189 77h120l-60-37Zm11-6 49-25 49 25ZM194 81h111M214 61Q215 32 249 18Q284 32 285 61M249 18V3M245 18Q226 36 226 54M252 18Q270 36 271 54M249 18v21M196 87h106M211 166V90m-7 0v76m83 0V90m7 0v76M219 166v-49q1-20 30-26 29 6 30 26v49M225 166v-48q0-15 24-22 24 7 24 22v48M238 165v-35h22v35M249 130v35M225 123h48M70 168h347M48 173h382m-253 6h150m-160 6h168m-188 7h200"/>
+<circle cx="249" cy="60" r="7"/><path d="M249 55v5l4 2M44 54q10-4 16 4 4-9 15-8m35-21q7-2 12 5 6-8 13-7m210 17q7-4 12 3 5-8 12-7"/>
+<use href="#tree" x="59"/><use href="#tree" x="415"/></g></svg>
