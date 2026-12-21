@@ -32,7 +32,12 @@ test('demo profile in Chrome', async t=>{
   await page.goto(base)
   await page.waitForSelector('#login:enabled')
   const links=await page.locator('.sources a').evaluateAll(items=>items.map(a=>[a.href,a.rel]))
-  assert.deepEqual(links,['https://admission.eis.du.ac.bd/','https://admission.ru.ac.bd/','https://daffodilvarsity.edu.bd/admission'].map(href=>[href,'noopener noreferrer']))
+  assert.deepEqual(links,['https://admission.eis.du.ac.bd/','https://www.du.ac.bd/undergrad/ECO',
+    'https://admission.ru.ac.bd/','https://www.ru.ac.bd/cse/',
+    'https://daffodilvarsity.edu.bd/admission','https://daffodilvarsity.edu.bd/department/swe'].map(href=>[href,'noopener noreferrer']))
+  await page.fill('#sourceQuery','সফটওয়্যার')
+  assert.equal(await page.locator('.sources a:visible').count(),2)
+  await page.fill('#sourceQuery','')
   await accessible('signed out')
   await page.fill('#ticket',token)
   await page.click('#login')

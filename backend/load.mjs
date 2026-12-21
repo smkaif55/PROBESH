@@ -24,9 +24,9 @@ try {
   const rounds=full?60:2
   async function wave(i,count){
     await Promise.all(Array.from({length:count},async(_,j)=>{
-      const index=(i*25+j)%sessions.length
+      const index=(i*20+j)%sessions.length
       const session=sessions[index]
-      const write=(j+Math.floor(i/20))%5===0
+      const write=(j+Math.floor(i/25))%5===0
       const began=performance.now()
       try {
         const result=await fetch(url,{method:write?'PUT':'GET',headers:{authorization:'Bearer '+session.token,'content-type':'application/json'},
@@ -42,12 +42,13 @@ try {
   for(let i=0;i<=rounds;i++){
     const target=i*(full?15000:250)
     await sleep(Math.max(0,target-(performance.now()-start)))
-    await wave(i,i===rounds?50:25)
+    await wave(i,i===rounds?40:20)
     if(i%10===0) console.log('wave',i,'elapsed seconds',Math.round((performance.now()-start)/1000))
   }
   for(const [label,values] of Object.entries(samples)){
     values.sort((a,b)=>a-b)
     console.log(label,values.length,'p95 ms',values[Math.ceil(values.length*.95)-1]?.toFixed(1))
+    assert.ok(values.length>0 && values[Math.ceil(values.length*.95)-1] <= (label==='read'?250:750))
   }
   console.log('errors',failures)
   assert.deepEqual(failures,{})

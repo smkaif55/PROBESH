@@ -14,7 +14,8 @@
 <div class="strip"><small id="demo">Fictional demo · Dhaka · 21 Dec 2026</small><span id="summary">0 saved · 0/0 tasks done</span></div>
 <section class="hero"><div><h1 id="heading">Find your programme</h1><div id="info">Compare sample grades from 0 to 5. Meeting the minimums does not guarantee admission.</div></div><img alt="" src="campus.svg"></section>
 <div id="notice" role="status"></div>
-<a id="jump" href="#query">Jump to programme search ↓</a>
+<div class="quick"><a id="jump" href="#query">Jump to programme search ↓</a>
+<a href="#official" id="sourcesJump">Official sites ↓</a></div>
 <div class="layout">
 <aside>
 <section id="account">
@@ -36,12 +37,23 @@
 <div id="planFeedback" role="status"></div>
 <section aria-live="polite" id="result"><div class="block">Loading catalogue…</div></section>
 </div></div>
-<footer>
+<footer id="official" tabindex="-1">
 <h2 id="sourceTitle"></h2><p id="sourceNote"></p>
+<label><span id="sourceFilter"></span><input type="search" id="sourceQuery" autocomplete="off"></label>
+<div id="sourceStatus" role="status"></div>
 <div class="sources">
+<div data-terms="du dhaka economics bss ঢাকা অর্থনীতি">
 <a href="https://admission.eis.du.ac.bd/" target="_blank" rel="noopener noreferrer" id="dhaka"></a>
+<a href="https://www.du.ac.bd/undergrad/ECO" target="_blank" rel="noopener noreferrer" id="eco"></a>
+</div>
+<div data-terms="ru rajshahi computer science engineering cse রাজশাহী কম্পিউটার বিজ্ঞান">
 <a href="https://admission.ru.ac.bd/" target="_blank" rel="noopener noreferrer" id="rajshahi"></a>
+<a href="https://www.ru.ac.bd/cse/" target="_blank" rel="noopener noreferrer" id="cse"></a>
+</div>
+<div data-terms="diu daffodil international software engineering swe ড্যাফোডিল সফটওয়্যার">
 <a href="https://daffodilvarsity.edu.bd/admission" target="_blank" rel="noopener noreferrer" id="diu"></a>
+<a href="https://daffodilvarsity.edu.bd/department/swe" target="_blank" rel="noopener noreferrer" id="swe"></a>
+</div>
 </div>
 <details><summary id="helpTitle"></summary><p id="helpText"></p></details>
 </footer></main>

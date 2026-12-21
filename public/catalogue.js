@@ -4,6 +4,16 @@ let bn=false,checked=false,view=0
 let month=0,selectedDay=''
 const t=(en,bangla)=>bn?bangla:en
 const nameOf=id=>programmes.find(p=>p[0]===id)[bn?4:3]
+function filterSources(){
+  const term=el('sourceQuery').value.trim().toLowerCase()
+  let found=0
+  for(const row of document.querySelectorAll('.sources>div')){
+    row.hidden=!(row.dataset.terms+' '+row.textContent.toLowerCase()).includes(term)
+    if(!row.hidden) found++
+  }
+  el('sourceStatus').textContent=found?'':t('No matching institution or subject.','প্রতিষ্ঠান বা বিষয় পাওয়া যায়নি।')
+}
+el('sourceQuery').oninput=filterSources
 const add=(parent,tag,text='',cls='')=>{
   const node=document.createElement(tag)
   node.textContent=text
@@ -17,6 +27,12 @@ function controls(){
   el('dhaka').textContent=t('University of Dhaka ↗','ঢাকা বিশ্ববিদ্যালয় ↗')
   el('rajshahi').textContent=t('University of Rajshahi ↗','রাজশাহী বিশ্ববিদ্যালয় ↗')
   el('diu').textContent=t('Daffodil International University ↗','ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটি ↗')
+  el('sourcesJump').textContent=t('Official sites ↓','আসল ওয়েবসাইট ↓')
+  el('sourceFilter').textContent=t('Search official sources by university or subject','বিশ্ববিদ্যালয় বা বিষয় দিয়ে খুঁজুন')
+  el('eco').textContent=t('BSS in Economics ↗','অর্থনীতিতে বিএসএস ↗')
+  el('cse').textContent=t('Computer Science & Engineering department ↗','কম্পিউটার সায়েন্স ও ইঞ্জিনিয়ারিং বিভাগ ↗')
+  el('swe').textContent=t('Software Engineering department ↗','সফটওয়্যার ইঞ্জিনিয়ারিং বিভাগ ↗')
+  filterSources()
   el('helpTitle').textContent=t('Demo help and privacy','ডেমো সহায়তা ও গোপনীয়তা')
   el('helpText').textContent=t('Use sample grades only. This server shares one practice account. Press Enter in the terminal for a new ticket. Stopping the server clears saved data. Reminders appear here only, using the sample clock. Never share tickets, passwords or grades in a support request.','শুধু নমুনা ফলাফল ব্যবহার করুন। এই সার্ভারে সবার জন্য একটি ডেমো অ্যাকাউন্ট। নতুন টিকিটের জন্য টার্মিনালে এন্টার চাপুন। সার্ভার বন্ধ করলে তথ্য মুছে যায়। অনুস্মারক শুধু এখানে নমুনা সময় অনুযায়ী দেখা যায়। সহায়তা চাইলে টিকিট, পাসওয়ার্ড বা ফলাফল শেয়ার করবেন না।')
   const pages=[t('Explore','খুঁজুন'),t('Shortlist','পছন্দ'),t('Tracker','অগ্রগতি'),t('Calendar','ক্যালেন্ডার')]
@@ -78,7 +94,7 @@ function track(article,id){
     box.onchange=()=>planner.change(id,{tasks:tasks^(1<<i)})
     label.append(text)
   })
-  const select=add(add(article,'label',t('In-app reminder','অ্যাপে অনুস্মারক')),'select')
+  const select=add(add(article,'label',t('In-app reminder and date changes','অ্যাপে অনুস্মারক ও তারিখ পরিবর্তনের বার্তা')),'select')
   select.id=id+'-lead'
   for(const days of [-1,0,1,5,10]){
     const label=days<0?t('Off','বন্ধ'):days===0?t('Same day','একই দিনে'):days+t(days===1?' day before':' days before',' দিন আগে')
@@ -86,6 +102,7 @@ function track(article,id){
   }
   select.value=lead
   select.onchange=()=>planner.change(id,{lead:Number(select.value)})
+  add(article,'div',t('Enabled reminders also show revised dates. Off silences both.','অনুস্মারক চালু থাকলে পরিবর্তিত তারিখও দেখাবে। বন্ধ করলে দুটোই বন্ধ হবে।'),'meta')
 }
 function calendar(parent,events){
   const start=new Date(Date.UTC(2026,11+month,1))
@@ -125,7 +142,7 @@ function render(){
   el('jump').textContent=t('Jump to programme search ↓','প্রোগ্রাম অনুসন্ধানে যান ↓')
   const events=planner.events()
   const due=events.filter(e=>e.alert)
-  el('notice').textContent=due.length?t('Reminder · ','অনুস্মারক · ')+due.map(e=>nameOf(e.id)+' · '+e.start.replace('T',' ')).join(' / '):''
+  el('notice').textContent=due.length?t('Reminder · ','অনুস্মারক · ')+due.map(e=>nameOf(e.id)+' · '+(e.exam?t('Exam','পরীক্ষা'):t('Apply by','আবেদনের শেষ সময়'))+' '+e.start.replace('T',' ')+(e.changed?t(' · Revised',' · পরিবর্তিত'):'')).join(' / '):''
   if(!navigator.onLine || location.protocol==='file:') el('notice').textContent=t('Offline catalogue · Open the local demo online for saved plans.','অফলাইন তালিকা · পরিকল্পনা সংরক্ষণ করতে স্থানীয় ডেমো অনলাইনে খুলুন।')
   const saved=programmes.filter(p=>planner.get(p[0]).saved)
   const count=saved.reduce((n,p)=>n+[1,2,4].filter(bit=>planner.get(p[0]).tasks&bit).length,0)
@@ -139,7 +156,8 @@ function render(){
       const a=add(result,'article')
       add(a,'small',(e.exam?t('Exam','পরীক্ষা'):t('Application closes','আবেদনের শেষ সময়'))+' · '+e.start.replace('T',' ')+(e.exam?'–'+e.end.slice(11):''))
       add(a,'h2',nameOf(e.id))
-      add(a,'div',t('Sample notice','নমুনা বিজ্ঞপ্তি')+' · '+e.id+' / v1 · '+t('Reviewed','পর্যালোচনা')+' '+demoDay,'meta')
+      add(a,'div',t('Sample notice','নমুনা বিজ্ঞপ্তি')+' · '+e.id+' / v'+e.revision+' · '+t('Reviewed','পর্যালোচনা')+' '+e.reviewed.slice(0,10),'meta')
+      if(e.changed) add(a,'div',t('Revised time · use this version','সময় পরিবর্তিত · এই সংস্করণটি দেখুন'))
       add(a,'strong',e.expired?t('Closed','শেষ'):e.conflict?t('Exam time conflict','পরীক্ষার সময়ের সংঘাত'):t('Upcoming','আসন্ন'))
     }
   }else{
@@ -156,7 +174,8 @@ function render(){
         button.setAttribute('aria-label',button.textContent+' '+nameOf(id))
         button.onclick=()=>planner.change(id,{saved:!item.saved})
       }
-      add(a,'div',t('Apply by ','শেষ সময় ')+schedule.find(s=>s[0]===id)[1].replace('T',' ')+' · '+t('Dhaka','ঢাকা'),'meta')
+      const notice=effectiveNotices(demoDay+'T09:00').find(s=>s[0]===id)
+      add(a,'div',notice?t('Apply by ','শেষ সময় ')+notice[1].replace('T',' ')+' · '+t('Dhaka','ঢাকা'):t('Date under review','তারিখ পর্যালোচনাধীন'),'meta')
       if(view===2) track(a,id)
       else requirements(a,id)
     }
