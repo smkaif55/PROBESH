@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>PROBESH • Demo</title>
+<style>
+body{background:#f1f6f4;color:#103933;font:112%/1.55 system-ui;margin:6vh auto;padding:0 5%;max-width:640px}
+header{display:flex;align-items:center;justify-content:space-between;letter-spacing:.15em}
+main{background:white;padding:6%;margin-top:2rem;border-top:5px solid #087563}
+h1{line-height:1.2;margin:.6em 0}small{color:#904407;font-weight:bold}
+input,button{font:inherit;border:1px solid #52756f;border-radius:6px;padding:.55em .9em}
+input{display:block;width:100%;box-sizing:border-box;margin:.3em 0 1em}
+button{background:#096354;color:white;cursor:pointer}output{display:block;margin-top:1em;font-weight:600}
+</style>
+<header><b>PROBESH</b><button id="lang">বাংলা</button></header>
+<main>
+<small id="demo"></small><h1 id="heading"></h1><p id="info"></p>
+<label>SSC GPA ≥ 3.00<input autocomplete="off" inputmode="decimal" id="ssc"></label>
+<label>HSC GPA ≥ 3.50<input autocomplete="off" inputmode="decimal" id="hsc"></label>
+<button id="check"></button><output aria-live="polite" id="result"></output>
+</main>
+<script src="rules.js"></script><script src="app.js"></script>
+</html>

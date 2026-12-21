@@ -1,0 +1,5 @@
+docs/*.docx
+docs/*Handoff.md
+.env*
+node_modules/
+.next/
