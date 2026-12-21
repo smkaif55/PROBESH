@@ -20,6 +20,8 @@ Run `node backend/server.mts` with AUTH_ISSUER, AUTH_JWKS_URL (trusted HTTPS end
 
 GET and PUT /api/v1/me/profile accept the session cookie or bearer session. The database stores their SHA-256 digests. PUT accepts JSON such as `{"ssc":350,"hsc":425}` in hundredths of a grade point. GET returns null grades until first save. Ownership comes from the session within each SQL statement. Never use real student data here.
 
-Local HTTP only. The cookie omits Secure for loopback. Require HTTPS and Secure before hosting. Per-process limits allow 120 requests and five login requests per socket IP per fixed minute. Restart clears counters. Do not put this behind a proxy as configured.
+The synthetic demo uses local HTTP. The standalone server requires TLS_CERT_FILE and TLS_KEY_FILE, binds only to https://127.0.0.1:3100 and accepts the exact matching origin. The certificate must cover 127.0.0.1 and be trusted by the client. It sets a Secure, HttpOnly, SameSite=Strict, host-only cookie with path /. After sign-in, bearer sessions are disabled in this HTTPS mode. The standalone API does not serve the demo interface. Do not forward the port or put the current configuration behind a proxy.
+
+Per-process limits allow 120 requests and five login requests per socket IP per fixed minute. Restart clears counters. See [staging](../docs/staging.md) for the isolated runner procedure.
 
 This prototype uses Node HTTP and parameterized SQL to test the boundary before framework integration. It has no public authentication flow, upstream traffic controls or production hosting.

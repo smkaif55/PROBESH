@@ -1,5 +1,9 @@
 # PROBESH · প্রবেশ
 
+**Isolated staging passed** · [GitHub Actions evidence](https://github.com/smkaif55/PROBESH/actions/runs/50739321992) · [Repeat the staging checks](docs/staging.md)
+
+Revision 4a4b882 passed a temporary HTTPS API exercise with PostgreSQL 16.16, including a second-database restore. The runner has shut down. The public repository does not host an applicant portal.
+
 **Phase 5 local release** · [Verification and known risks](docs/phase-5.md) · [Operations](docs/operations.md) · [API contract](backend/openapi.json)
 
 The clean release check passed 18 automated tests, a Chrome journey and a database restore drill. The higher-rate baseline hit the shared-address quota. Read the performance report before drawing conclusions about capacity. The project has no public deployment.

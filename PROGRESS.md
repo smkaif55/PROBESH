@@ -11,6 +11,8 @@
 05a. Local API and browser hardening complete. Migration 006 requires transaction-local session scope and a restricted login. Browser demo uses a separate in-memory role. See backend/openapi.json. Run npm run verify for the short suite. The longer npm run test:steady is local only. No production rollout or real records.
 05b. Verified the clean install, browser journey, rollback, snapshot restoration and official directory. Migration 007 limits what the maintenance role can read. The tested release code is 43a1dd2. See docs/phase-5.md, docs/operations.md and docs/sources.md for results and operating limits.
 
-Next release decision. Keep the demonstration local. The remaining work requires a separate standalone PostgreSQL and hosting environment, identity-provider configuration, staging review and institutional coordination where relevant. Do not infer partner authorization or production readiness from passing local tests.
+Staging 01. GitHub Actions run 50739321992 passed on revision 4a4b882 with isolated PostgreSQL 16.16, the HTTPS API and a real pg_dump/pg_restore round trip. See docs/staging.md. The runner was temporary and has stopped.
+
+Next release decision. Keep applicant data out of the prototype. Persistent hosting, a domain, an identity-provider sandbox, upstream traffic filtering, review and operational ownership remain open. Do not infer partner authorization or production readiness from passing staging tests.
 
 After interruption read this file and docs/architecture.md, inspect git status and git log main -1, preserve unfinished edits and rerun npm run verify. In the original Windows workspace HEAD can still point to an older master. Do not hard-reset the workspace. A fresh clone of GitHub main is the simplest independent recovery copy.
