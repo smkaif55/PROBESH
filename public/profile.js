@@ -5,7 +5,14 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
   const ticket=el('ticket')
   const fields=['ssc','hsc','math']
   el('account').hidden=false
+  function connection(down){
+    serverDown=down
+    el('account').hidden=down
+    el('disconnected').hidden=!down
+    render()
+  }
   function draw(){
+    el('retry').disabled=busy
     el('prompt').textContent=t('Optional demo sign-in · Paste the terminal ticket','ডেমোতে লগইন করতে টার্মিনালের টিকিট দিন')
     el('signin').hidden=active
     el('logout').hidden=el('save').hidden=!active
@@ -98,6 +105,7 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
           active=true
         }
         const profile=await request('me/profile')
+        if(serverDown) connection(false)
         active=true
         fields.forEach((key,i)=>{inputs[i].value=profile[key]==null?'':(profile[key]/100).toFixed(2)})
         await planner.connect()
@@ -107,15 +115,16 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
     }catch(error){
       if(error==='stale') return
       if(error===401){
+        if(serverDown) connection(false)
         if(active) clear()
         message=action==='restore'?'':'denied'
-      }else if(action==='restore' && !navigator.onLine){
-        el('account').hidden=true
-        el('notice').textContent=t('Offline · Catalogue only','অফলাইন · শুধু তালিকা')
+      }else if(action==='restore' && !active && (error instanceof TypeError || error?.name==='TimeoutError')){
+        connection(true)
       }else message=error===429?'limit':'failed'
     }finally{busy=false;draw()}
   }
   for(const action of ['login','save','logout']) el(action).onclick=()=>run(action)
+  el('retry').onclick=()=>run('restore')
   ticket.onkeydown=e=>{if(e.key==='Enter') run('login')}
   el('lang').addEventListener('click',draw)
   for(const input of inputs) input.addEventListener('input',()=>{message=active?'changed':'';draw()})

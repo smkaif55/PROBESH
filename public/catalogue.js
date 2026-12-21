@@ -1,6 +1,7 @@
 const el=id=>document.getElementById(id)
 const inputs=['ssc','hsc','math'].map(el)
 let bn=false,checked=false,view=0
+let serverDown=false
 let month=0,selectedDay=''
 const t=(en,bangla)=>bn?bangla:en
 const nameOf=id=>programmes.find(p=>p[0]===id)[bn?4:3]
@@ -22,6 +23,8 @@ const add=(parent,tag,text='',cls='')=>{
   return node
 }
 function controls(){
+  el('restart').textContent=t('The local demo is unavailable. Open Start-Demo.cmd and reconnect. The catalogue still works offline.','লোকাল সার্ভার পাওয়া যাচ্ছে না। Start-Demo.cmd চালু করে আবার সংযোগ দিন। অফলাইনে তালিকা দেখা যাবে।')
+  el('retry').textContent=t('Reconnect','আবার সংযোগ দিন')
   el('sourceTitle').textContent=t('Official admissions sites','বিশ্ববিদ্যালয়ের ভর্তি সংক্রান্ত ওয়েবসাইট')
   el('sourceNote').textContent=t('External links · Checked 21 Dec 2026. These universities are separate from the fictional catalogue. Confirm dates on their own sites.','বাহ্যিক লিংক · ২১ ডিসেম্বর ২০২৬ তারিখে যাচাই করা হয়েছে। এই বিশ্ববিদ্যালয়গুলো কাল্পনিক তালিকার অংশ নয়। নিজস্ব সাইটে তারিখ নিশ্চিত করুন।')
   el('dhaka').textContent=t('University of Dhaka ↗','ঢাকা বিশ্ববিদ্যালয় ↗')
@@ -143,7 +146,7 @@ function render(){
   const events=planner.events()
   const due=events.filter(e=>e.alert)
   el('notice').textContent=due.length?t('Reminder · ','অনুস্মারক · ')+due.map(e=>nameOf(e.id)+' · '+(e.exam?t('Exam','পরীক্ষা'):t('Apply by','আবেদনের শেষ সময়'))+' '+e.start.replace('T',' ')+(e.changed?t(' · Revised',' · পরিবর্তিত'):'')).join(' / '):''
-  if(!navigator.onLine || location.protocol==='file:') el('notice').textContent=t('Offline catalogue · Open the local demo online for saved plans.','অফলাইন তালিকা · পরিকল্পনা সংরক্ষণ করতে স্থানীয় ডেমো অনলাইনে খুলুন।')
+  if(location.protocol==='file:') el('notice').textContent=t('Offline catalogue · Run Start-Demo.cmd for saved plans.','অফলাইন তালিকা · পরিকল্পনা সংরক্ষণ করতে Start-Demo.cmd চালু করুন।')
   const saved=programmes.filter(p=>planner.get(p[0]).saved)
   const count=saved.reduce((n,p)=>n+[1,2,4].filter(bit=>planner.get(p[0]).tasks&bit).length,0)
   el('summary').textContent=saved.length+t(' saved · ',' পছন্দ · ')+count+'/'+saved.length*3+t(' tasks done',' কাজ সম্পন্ন')
@@ -168,7 +171,7 @@ function render(){
       add(a,'small',p[bn?2:1])
       const row=add(a,'div','','row')
       add(row,'h2',nameOf(id))
-      if(view!==2 && location.protocol!=='file:' && navigator.onLine){
+      if(view!==2 && location.protocol!=='file:' && !serverDown){
         const button=add(row,'button',item.saved?t('Remove','সরান'):t('+ Shortlist','+ পছন্দ'), 'secondary')
         button.id='save-'+id
         button.setAttribute('aria-label',button.textContent+' '+nameOf(id))

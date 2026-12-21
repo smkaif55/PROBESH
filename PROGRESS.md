@@ -1,5 +1,7 @@
 # Resume PROBESH
 
+Launcher audit after staging. Windows now opens the browser after startup and recognizes an existing demo. A cached page can detect a stopped server even if the computer is online. Verified the restart and reconnect flow in Brave and Chrome, local npm run verify and live loopback HTTP 200. Keep the interactive terminal open. Restart Start-Demo.cmd after a power cut.
+
 01. Architecture proposal and offline bilingual GPA demo. Open public/index.html locally.
 02. Offline demo catalogue with fixed Dhaka date 2026-12-21 and fictional evidence IDs. Try 3, 3.5 and 3 to see the revised maths requirement.
 03a. Local TypeScript HTTP prototype and PostgreSQL migration. Use Node 26, npm ci, npm run check and npm test. Integration tests create an isolated PGlite database and synthetic sessions. Docker was unavailable.
