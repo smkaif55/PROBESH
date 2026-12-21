@@ -4,7 +4,12 @@
     "test:browser": "node --test backend/browser.test.mjs",
     "prune:sessions": "node backend/prune.mts",
     "demo": "node backend/demo.mts",
-    "test": "node --test rules.test.js catalogue.test.js dates.test.js backend/api.test.mts backend/identity.test.mts",
+    "test": "node --test --test-concurrency=2 rules.test.js catalogue.test.js dates.test.js backend/api.test.mts backend/identity.test.mts backend/contract.test.mjs backend/security.test.mjs backend/recovery.test.mjs",
+    "test:load": "node backend/load.mjs",
+    "test:steady": "node backend/load.mjs --steady",
+    "test:vitals": "node backend/vitals.mjs",
+    "scan": "node backend/scan.mjs",
+    "verify": "npm run check && npm test && npm run test:browser && npm run test:vitals && npm run test:load && npm run scan && npm audit --audit-level=high",
     "check": "tsc --noEmit --strict --skipLibCheck --types node --target es2023 --module nodenext --allowImportingTsExtensions backend/api.test.mts backend/server.mts backend/demo.mts backend/prune.mts backend/identity.test.mts"
   },
   "dependencies": {
@@ -19,7 +24,9 @@
     "typescript": "^7.1.2"
   },
   "devDependencies": {
+    "ajv": "^8.20.0",
     "axe-core": "^4.14.1",
-    "playwright-core": "^1.66.1"
+    "playwright-core": "^1.66.1",
+    "web-vitals": "^6.2.3"
   }
 }

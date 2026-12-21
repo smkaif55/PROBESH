@@ -1,5 +1,7 @@
 if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
   let active=false, busy=false, message=''
+  let expires=0, expiryTimer, generation=0
+  const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('probesh-local-session'):null
   const ticket=el('ticket')
   const fields=['ssc','hsc','math']
   el('account').hidden=false
@@ -25,16 +27,46 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
     for(const control of [...inputs,ticket,el('login'),el('logout'),el('save'),el('check')]) control.disabled=busy
   }
   function clear(){
+    generation++
+    clearTimeout(expiryTimer)
+    expires=0
+    ticket.value=''
     active=false
     planner.signout()
     for(const input of inputs) input.value=''
     checked=false
     render()
   }
+  function expire(){
+    clear()
+    message='denied'
+    draw()
+  }
+  if(channel) channel.onmessage=()=>{
+    clear()
+    message='out'
+    draw()
+  }
+  window.addEventListener('pageshow',e=>{if(e.persisted) location.reload()})
+  window.addEventListener('pagehide',()=>{clear()})
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden && active && expires && Date.now()>=expires) expire()
+  })
   async function request(path,method='GET',headers={},body){
+    const epoch=generation
+    const started=Date.now()
     const res=await fetch('/api/v1/'+path,{method,headers:{'X-Probesh':'1',...headers},body,signal:AbortSignal.timeout(8000)})
     if(!res.ok) throw res.status
-    return res.json()
+    const data=await res.json()
+    if(epoch!==generation) throw 'stale'
+    if(path==='me/profile' && method==='GET'){
+      const ttl=Number(res.headers.get('X-Session-Seconds'))
+      if(!Number.isFinite(ttl)||ttl<=0) throw 401
+      expires=started+ttl*1000
+      clearTimeout(expiryTimer)
+      expiryTimer=setTimeout(expire,Math.max(0,expires-Date.now()))
+    }
+    return data
   }
   async function run(action){
     if(busy) return
@@ -44,6 +76,7 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
     try{
       if(action==='logout'){
         await request('logout','POST')
+        channel?.postMessage('changed')
         clear()
         message='out'
       }else if(action==='save'){
@@ -61,6 +94,7 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
           ticket.value=''
           if(!/^[a-f0-9]{64}$/.test(token)) throw 401
           await request('login','POST',{Authorization:'Bearer '+token})
+          channel?.postMessage('changed')
           active=true
         }
         const profile=await request('me/profile')
@@ -71,6 +105,7 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
         render()
       }
     }catch(error){
+      if(error==='stale') return
       if(error===401){
         if(active) clear()
         message=action==='restore'?'':'denied'
@@ -85,4 +120,4 @@ if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
   el('lang').addEventListener('click',draw)
   for(const input of inputs) input.addEventListener('input',()=>{message=active?'changed':'';draw()})
   run('restore')
-}
+}else el('account').hidden=true

@@ -7,19 +7,27 @@ import {generateKeyPair,SignJWT} from 'jose'
 import {verifier} from './identity.mts'
 import {api} from './api.mts'
 import {cleanup} from './cleanup.mts'
+import {checkRuntime,scoped} from './scope.mts'
 
 test('managed identity exchange, restricted roles and cleanup',async t=>{
   const db=new PGlite()
   t.after(()=>db.close())
-  for(const file of ['001.sql','002.sql','003.sql','004.sql','005.sql']){
+  for(const file of ['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql']){
     await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
   }
   const issuer='https://issuer.invalid'
+  assert.deepEqual((await db.query(checkRuntime)).rows,[{safe:false}])
+  const other=randomUUID()
+  await db.query('INSERT INTO students VALUES ($1)',[other])
+  await db.query('INSERT INTO profiles VALUES ($1,123,222,300)',[other])
+  await db.query("INSERT INTO plans VALUES ($1,'river-econ',true,2,1,1)",[other])
   const id=randomUUID()
   await db.query('INSERT INTO students VALUES ($1)',[id])
   await db.query("INSERT INTO identities VALUES ($1,'alice',$2)",[issuer,id])
   await db.query("INSERT INTO sessions VALUES (repeat('a',64),$1,now()-interval '1 second')",[id])
   await db.exec('SET ROLE probesh_api')
+  assert.deepEqual((await db.query(checkRuntime)).rows,[{safe:true}])
+  assert.deepEqual((await db.query('SELECT * FROM profiles')).rows,[])
   await assert.rejects(db.exec('DELETE FROM identities'),/permission denied/)
   await assert.rejects(db.exec('SELECT * FROM login_tickets'),/permission denied/)
   const keys=await generateKeyPair('RS256')
@@ -32,7 +40,7 @@ test('managed identity exchange, restricted roles and cleanup',async t=>{
     assert.equal(await verify(await sign(mismatch)),null)
   }
   assert.equal(await verify(await sign({},(await generateKeyPair('RS256')).privateKey)),null)
-  const server=api((sql,args)=>db.query(sql,args),verify)
+  const server=api((sql,args)=>db.transaction(tx=>scoped((q,a)=>tx.query(q,a),sql,args)),verify)
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>{server.close()})
   const addr=server.address()
@@ -51,6 +59,20 @@ test('managed identity exchange, restricted roles and cleanup',async t=>{
   const save=()=>fetch(profile,{method:'PUT',headers:{...headers,cookie,'content-type':'application/json'},body:'{"ssc":330,"hsc":410}'})
   assert.equal((await save()).status,200)
   assert.equal((await save()).status,200)
+  const plan=origin+'/api/v1/me/plan'
+  const choice={programme:'river-econ',tasks:3,lead:1,saved:true,revision:0}
+  const update=(revision:number)=>fetch(plan,{method:'PUT',headers:{...headers,cookie,'content-type':'application/json'},body:JSON.stringify({...choice,revision})})
+  assert.equal((await update(0)).status,200)
+  assert.equal((await update(1)).status,200)
+  assert.deepEqual(await (await fetch(plan,{headers:{cookie}})).json(),[{...choice,revision:2}])
+  assert.deepEqual((await db.query('SELECT * FROM plans')).rows,[])
+  await db.transaction(async tx=>{
+    await tx.query("SELECT set_config('probesh.session_digest',digest,true) FROM sessions WHERE expires_at>now()")
+    for(const table of ['profiles','plans']){
+      assert.deepEqual((await tx.query('SELECT student_id FROM '+table)).rows,[{student_id:id}])
+    }
+    assert.equal((await tx.query('UPDATE profiles SET hsc=0 WHERE student_id=$1 RETURNING hsc',[other])).rows.length,0)
+  })
   await db.exec('RESET ROLE; SET ROLE probesh_cleanup')
   await assert.rejects(db.exec('SELECT * FROM profiles'),/permission denied/)
   await cleanup(sql=>db.query(sql))

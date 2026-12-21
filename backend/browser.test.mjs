@@ -3,28 +3,37 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {PGlite} from '@electric-sql/pglite'
 import {randomBytes,randomUUID} from 'node:crypto'
-import {readFile} from 'node:fs/promises'
+import {prepareDemo} from './local-db.mts'
 import {api,digest} from './api.mts'
 
 test('demo profile in Chrome', async t=>{
   const db=new PGlite()
   t.after(()=>db.close())
-  for(const file of ['001.sql','002.sql','003.sql','004.sql','005.sql'])
-    await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
+  const query=await prepareDemo(db)
   const id=randomUUID(), token=randomBytes(32).toString('hex')
   await db.query('INSERT INTO students VALUES ($1)',[id])
   await db.query("INSERT INTO login_tickets VALUES ($1,$2,now()+interval '5 minutes')",[digest(token),id])
-  const server=api((sql,args)=>db.query(sql,args),'demo')
+  const server=api(query,'demo')
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>{server.close()})
   const browser=await chromium.launch({channel:'chrome',headless:true})
   t.after(()=>browser.close())
-  const page=await browser.newPage({viewport:{width:360,height:800}})
+  const context=await browser.newContext({viewport:{width:360,height:800}})
+  const page=await context.newPage()
+  const base='http://127.0.0.1:'+server.address().port
+  async function accessible(screen){
+    const violations=await page.evaluate(async()=>(await window.axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']})).violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])]))
+    assert.deepEqual(violations,[],screen+' '+JSON.stringify(violations))
+  }
   await page.addInitScript({path:'node_modules/axe-core/axe.min.js'})
   page.setDefaultTimeout(4000)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('http://127.0.0.1:'+server.address().port)
+  await page.goto(base)
+  await page.waitForSelector('#login:enabled')
+  const links=await page.locator('.sources a').evaluateAll(items=>items.map(a=>[a.href,a.rel]))
+  assert.deepEqual(links,['https://admission.eis.du.ac.bd/','https://admission.ru.ac.bd/','https://daffodilvarsity.edu.bd/admission'].map(href=>[href,'noopener noreferrer']))
+  await accessible('signed out')
   await page.fill('#ticket',token)
   await page.click('#login')
   await page.waitForSelector('#save')
@@ -60,10 +69,12 @@ test('demo profile in Chrome', async t=>{
   await change(()=>page.click('#save-river-econ'))
   await page.click('#page1')
   assert.equal(await page.locator('article').count(),2)
+  await accessible('shortlist')
   await page.focus('#page2')
   await page.keyboard.press('Enter')
   await change(()=>page.check('#delta-cs-step0'))
   await change(()=>page.selectOption('#delta-cs-lead','1'))
+  await accessible('tracker')
   await page.getByText(/Reminder · Computer Science/).waitFor()
   await page.reload()
   await page.waitForSelector('#save')
@@ -76,6 +87,7 @@ test('demo profile in Chrome', async t=>{
   assert.equal(await page.locator('article').count(),2)
   await page.click('#lang')
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await accessible('Bengali calendar')
   if(process.env.PROBESH_SHOTS) await page.screenshot({path:'preview-calendar.png',fullPage:true})
   await page.click('#lang')
   await page.click('#date-2027-01-05')
@@ -86,10 +98,7 @@ test('demo profile in Chrome', async t=>{
     for(const mode of ['light','dark']){
       if((await page.locator('html').getAttribute('class')||'').includes('dark')!==(mode==='dark')) await page.click('#theme')
       await page.evaluate(()=>document.fonts.ready)
-      {
-        const violations=await page.evaluate(async()=>(await window.axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']})).violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])]))
-        assert.deepEqual(violations,[])
-      }
+      await accessible('Explore '+mode+' '+width)
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       if(process.env.PROBESH_SHOTS) await page.screenshot({path:'preview-'+width+'-'+mode+'.png',fullPage:true})
     }
@@ -100,7 +109,21 @@ test('demo profile in Chrome', async t=>{
   await page.click('#page1')
   await change(()=>page.click('#save-delta-cs'))
   assert.equal(await page.locator('article').count(),1)
+  const cached=await page.evaluate(async()=>{
+    const keys=await caches.keys()
+    const entries=await Promise.all(keys.map(async key=>(await (await caches.open(key)).keys()).map(r=>new URL(r.url).pathname)))
+    return entries.flat()
+  })
+  assert.ok(cached.includes('/index.html'))
+  assert.ok(cached.every(p=>!p.startsWith('/api/')))
+  const second=await page.context().newPage()
+  await second.goto(base)
+  await second.waitForSelector('#save')
+  assert.equal(await second.inputValue('#ssc'),'3.50')
   await page.click('#logout')
+  await second.waitForSelector('#login:enabled',{timeout:4000})
+  assert.equal(await second.inputValue('#ssc'),'')
+  await second.close()
   await page.getByText('Signed out',{exact:true}).waitFor()
   assert.equal(await page.inputValue('#math'),'')
   await page.reload()

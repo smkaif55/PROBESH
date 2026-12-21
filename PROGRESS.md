@@ -8,7 +8,8 @@
 03d. Connected bilingual synthetic profile UI. Run Start-Demo.cmd on Windows or npm run demo. The terminal prints a local URL and ticket. Press Enter there for another ticket. Data survives page reloads only while the server runs. Run npm run test:browser with Chrome installed alongside npm test and npm run check.
 04a. Migration 005 and the student-owned plan API are committed at 69c6877. Cross-student reads and stale updates are covered by tests.
 04b–d. Bilingual demo, Gate icon, two themes, search, shortlist, manual tracker, reminders, calendar and public offline shell implemented. Chrome checks are documented in README.md. Use only synthetic data. Restart an older demo process before testing the new version.
-05. Next verify official public sources, harden deployment configuration, run accessibility, performance and recovery reviews and test owned staging. No production rollout or live applicant data yet.
+05a. Local API and browser hardening complete. Migration 006 requires transaction-local session scope and a restricted login. Browser demo uses a separate in-memory role. See backend/openapi.json. Run npm run verify for the short suite. The longer npm run test:steady is local only. No production rollout or real records.
+05b. Finish the release notes, check timing and recovery evidence, and review remaining hosting constraints before any public launch.
 04. Connect bilingual mobile UI, profiles, shortlist, tasks and reminders. Review branding against the SRS.
 05. Verify security, accessibility, recovery and performance on owned staging. Select hosting and budget before deployment. No real student records in development.
 

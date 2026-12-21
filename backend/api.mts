@@ -6,12 +6,29 @@ import type {verifier} from './identity.mts'
 
 type Query = (sql:string, args:unknown[]) => Promise<{rows:unknown[]}>
 export const digest = (token:string) => createHash('sha256').update(token).digest('hex')
-const owner = 'SELECT student_id FROM sessions WHERE digest=$1 AND expires_at>now()'
+const owner = 'SELECT student_id,expires_at FROM sessions WHERE digest=$1 AND expires_at>now()'
 
-export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
+type Audit=(event:{route:string,status:number,elapsedMs:number})=>void
+export function api(run:Query, identity:'demo'|ReturnType<typeof verifier>, audit?:Audit) {
   const traffic=limiter(120), attempts=limiter(5)
-  return createServer({requestTimeout:10000,headersTimeout:5000,maxHeaderSize:8192}, async (req,res)=>{
+  let inflight=0
+  const query:Query=async(sql,args)=>{
+    if(inflight>=32) throw Error('busy')
+    inflight++
+    try{return await run(sql,args)}finally{inflight--}
+  }
+  const server=createServer({requestTimeout:10000,headersTimeout:5000,maxHeaderSize:8192,
+    connectionsCheckingInterval:1000,keepAliveTimeout:3000}, async (req,res)=>{
+    const start=performance.now()
+    const route=['/api/v1/health','/api/v1/login','/api/v1/logout','/api/v1/me/profile','/api/v1/me/plan'].includes(req.url??'')?req.url!:'other'
+    if(audit) res.once('finish',()=>audit({route,status:res.statusCode,elapsedMs:Math.round(performance.now()-start)}))
     res.setHeader('Cache-Control','no-store')
+    res.setHeader('Referrer-Policy','no-referrer')
+    res.setHeader('X-Frame-Options','DENY')
+    res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+    res.setHeader('Cross-Origin-Opener-Policy','same-origin')
+    res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=()')
+    res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
     res.setHeader('Content-Type','application/json')
     res.setHeader('X-Content-Type-Options','nosniff')
     function reply(status:number,data:unknown) {
@@ -28,15 +45,21 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
         return reply(429,{error:'rate_limited'})
       }
       const origin='http://127.0.0.1:'+req.socket.localPort
-      if(req.headers.host!==origin.slice(7) ||
+      if(req.headers.host!==origin.slice(7) || req.headers['sec-fetch-site']==='cross-site' ||
          (req.headers.origin!==undefined && req.headers.origin!==origin))
         return reply(403,{error:'origin'})
+      if(req.headers['content-encoding']) return reply(415,{error:'encoding'})
+      if(Number(req.headers['content-length'])>512 || (req.method!=='PUT' &&
+          (Number(req.headers['content-length'])>0 || req.headers['transfer-encoding']))){
+        res.setHeader('Connection','close')
+        return reply(413,{error:'too_large'})
+      }
       if(identity==='demo' && req.method==='GET' && req.url &&
          ['/','/index.html','/catalogue.js','/demo.js','/profile.js','/match.js','/style.css','/gate.svg','/campus.svg','/app.webmanifest','/sw.js','/planner.js','/dates.js','/gate192.png','/gate512.png','/manrope.woff2','/hind.woff2','/cormorant.woff2'].includes(req.url)){
         const file=req.url==='/'?'/index.html':req.url
         const mime:Record<string,string>={js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml',png:'image/png',woff2:'font/woff2',webmanifest:'application/manifest+json'}
         res.setHeader('Content-Type',mime[file.split('.').pop()!])
-        res.setHeader('Content-Security-Policy',"frame-ancestors 'none'")
+        res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'")
         return res.end(await readFile(new URL('../public'+file,import.meta.url)))
       }
       if(req.url==='/api/v1/health' && req.method==='GET') return reply(200,{alive:true})
@@ -92,8 +115,11 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
           const {rows}=await query('SELECT programme,saved,tasks,lead,revision FROM ('+owner+') s LEFT JOIN plans USING(student_id) ORDER BY programme',[key])
           return rows.length ? reply(200,rows.filter(row=>(row as {programme:string}).programme)) : reply(401,{error:'unauthorized'})
         }
-        const {rows}=await query('SELECT p.ssc,p.hsc,p.math FROM ('+owner+') s LEFT JOIN profiles p USING(student_id)',[key])
-        return rows.length ? reply(200,rows[0]) : reply(401,{error:'unauthorized'})
+        const {rows}=await query('SELECT p.ssc,p.hsc,p.math,floor(extract(epoch from expires_at-now()))::int AS ttl FROM ('+owner+') s LEFT JOIN profiles p USING(student_id)',[key])
+        if(!rows.length) return reply(401,{error:'unauthorized'})
+        const {ttl,...profile}=rows[0] as {ttl:number}
+        res.setHeader('X-Session-Seconds',Math.max(0,ttl))
+        return reply(200,profile)
       }
       if(req.method!=='PUT') return reply(405,{error:'method'})
       if(req.headers['content-type']?.split(';')[0] !== 'application/json') return reply(415,{error:'json_required'})
@@ -101,8 +127,8 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
       let size=0
       for await(const chunk of req){
         size+=chunk.length
-        if(size>512) return reply(413,{error:'too_large'})
-        body+=chunk.toString('latin1')
+        if(size>512){res.setHeader('Connection','close');return reply(413,{error:'too_large'})}
+        body+=chunk.toString('utf8')
       }
       let data
       try { data=JSON.parse(body) } catch { return reply(400,{error:'invalid_json'}) }
@@ -125,6 +151,7 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
         return (rows[0] as {programme:string}).programme ? reply(200,rows[0]) : reply(409,{error:'stale'})
       }
       if(!data || !['hsc,ssc','hsc,math,ssc'].includes(Object.keys(data).sort().join(',')) ||
+         Object.keys(data).some(key=>!['hsc','ssc','math'].includes(key)) ||
          (data.math!=null && (!Number.isInteger(data.math)||data.math<0||data.math>500)) ||
          ![data.ssc,data.hsc].every(v=>Number.isInteger(v)&&v>=0&&v<=500))
         return reply(400,{error:'invalid_grades'})
@@ -135,4 +162,8 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
       return rows.length ? reply(200,rows[0]) : reply(401,{error:'unauthorized'})
     } catch { reply(503,{error:'unavailable'}) }
   })
+  server.maxConnections=128
+  server.maxRequestsPerSocket=100
+  server.setTimeout(12000)
+  return server
 }

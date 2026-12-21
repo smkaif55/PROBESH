@@ -1,0 +1,599 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PROBESH local API",
+    "version": "1.0.0",
+    "description": "Grades use hundredths. Cookie writes require the exact same Origin and X-Probesh set to 1. Requests are limited to 512 bytes."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3100/api/v1"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "ssc": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 500
+          },
+          "hsc": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 500
+          },
+          "math": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 500
+          }
+        },
+        "required": [
+          "ssc",
+          "hsc",
+          "math"
+        ],
+        "additionalProperties": false
+      },
+      "Grades": {
+        "type": "object",
+        "properties": {
+          "ssc": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "hsc": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "math": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 500
+          }
+        },
+        "required": [
+          "ssc",
+          "hsc"
+        ],
+        "additionalProperties": false
+      },
+      "GradeResult": {
+        "type": "object",
+        "properties": {
+          "ssc": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "hsc": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "math": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 500
+          }
+        },
+        "required": [
+          "ssc",
+          "hsc",
+          "math"
+        ],
+        "additionalProperties": false
+      },
+      "Plan": {
+        "type": "object",
+        "properties": {
+          "programme": {
+            "enum": [
+              "delta-cs",
+              "river-econ",
+              "river-lit"
+            ]
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "tasks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7,
+            "description": "Bit flags for requirements, documents and manual submission record"
+          },
+          "lead": {
+            "enum": [
+              -1,
+              0,
+              1,
+              5,
+              10
+            ],
+            "description": "Reminder lead in Dhaka calendar days. Minus one disables reminders."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "programme",
+          "saved",
+          "tasks",
+          "lead",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "Plans": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "object",
+          "properties": {
+            "programme": {
+              "enum": [
+                "delta-cs",
+                "river-econ",
+                "river-lit"
+              ]
+            },
+            "saved": {
+              "type": "boolean"
+            },
+            "tasks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7,
+              "description": "Bit flags for requirements, documents and manual submission record"
+            },
+            "lead": {
+              "enum": [
+                -1,
+                0,
+                1,
+                5,
+                10
+              ],
+              "description": "Reminder lead in Dhaka calendar days. Minus one disables reminders."
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          "required": [
+            "programme",
+            "saved",
+            "tasks",
+            "lead",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "programme": {
+            "enum": [
+              "delta-cs",
+              "river-econ",
+              "river-lit"
+            ]
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "tasks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7,
+            "description": "Bit flags for requirements, documents and manual submission record"
+          },
+          "lead": {
+            "enum": [
+              -1,
+              0,
+              1,
+              5,
+              10
+            ],
+            "description": "Reminder lead in Dhaka calendar days. Minus one disables reminders."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          }
+        },
+        "required": [
+          "programme",
+          "saved",
+          "tasks",
+          "lead",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "Alive": {
+        "type": "object",
+        "properties": {
+          "alive": {
+            "const": true
+          }
+        },
+        "required": [
+          "alive"
+        ],
+        "additionalProperties": false
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "authenticated": {
+            "const": true
+          }
+        },
+        "required": [
+          "authenticated"
+        ],
+        "additionalProperties": false
+      },
+      "Logout": {
+        "type": "object",
+        "properties": {
+          "authenticated": {
+            "const": false
+          }
+        },
+        "required": [
+          "authenticated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "probesh"
+      },
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Process liveness",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alive"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or temporarily unavailable. A stale plan returns 409. A quota returns 429 with Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "summary": "Exchange a one-time ticket or managed token for a cookie",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Probesh",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Login"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or temporarily unavailable. A stale plan returns 409. A quota returns 429 with Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "summary": "Revoke the session",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Probesh",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Logout"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or temporarily unavailable. A stale plan returns 409. A quota returns 429 with Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/profile": {
+      "get": {
+        "summary": "Read own grades",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or temporarily unavailable. A stale plan returns 409. A quota returns 429 with Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace grades, clearing maths if omitted",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Grades"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or temporarily unavailable. A stale plan returns 409. A quota returns 429 with Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/plan": {
+      "get": {
+        "summary": "Read own saved and hidden records",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plans"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or temporarily unavailable. A stale plan returns 409. A quota returns 429 with Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Change one record using its last revision or zero for a new record",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or temporarily unavailable. A stale plan returns 409. A quota returns 429 with Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

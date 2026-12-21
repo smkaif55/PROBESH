@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomBytes,randomUUID} from 'node:crypto'
-import {readFile} from 'node:fs/promises'
+import {prepareDemo} from './local-db.mts'
 import {PGlite} from '@electric-sql/pglite'
 import {api,digest} from './api.mts'
 import {limiter} from './limits.mts'
@@ -19,9 +19,7 @@ test('limits reset and isolate clients',()=>{
 test('PostgreSQL profile boundary',async t=>{
   const db=new PGlite()
   t.after(()=>db.close())
-  await db.exec(await readFile(new URL('./001.sql',import.meta.url),'utf8'))
-  await db.exec(await readFile(new URL('./002.sql',import.meta.url),'utf8'))
-  for(const file of ['003.sql','004.sql','005.sql']) await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
+  const query=await prepareDemo(db)
   async function student(){
     const id=randomUUID(), token=randomBytes(32).toString('hex')
     await db.query('INSERT INTO students VALUES ($1)',[id])
@@ -29,7 +27,7 @@ test('PostgreSQL profile boundary',async t=>{
     return token
   }
   const a=await student(), b=await student()
-  const server=api((sql,args)=>db.query(sql,args),'demo')
+  const server=api(query,'demo')
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>{server.close()})
   const addr=server.address()

@@ -12,6 +12,13 @@ const add=(parent,tag,text='',cls='')=>{
   return node
 }
 function controls(){
+  el('sourceTitle').textContent=t('Official admissions sites','বিশ্ববিদ্যালয়ের ভর্তি সংক্রান্ত ওয়েবসাইট')
+  el('sourceNote').textContent=t('External links · Checked 21 Dec 2026. These universities are separate from the fictional catalogue. Confirm dates on their own sites.','বাহ্যিক লিংক · ২১ ডিসেম্বর ২০২৬ তারিখে যাচাই করা হয়েছে। এই বিশ্ববিদ্যালয়গুলো কাল্পনিক তালিকার অংশ নয়। নিজস্ব সাইটে তারিখ নিশ্চিত করুন।')
+  el('dhaka').textContent=t('University of Dhaka ↗','ঢাকা বিশ্ববিদ্যালয় ↗')
+  el('rajshahi').textContent=t('University of Rajshahi ↗','রাজশাহী বিশ্ববিদ্যালয় ↗')
+  el('diu').textContent=t('Daffodil International University ↗','ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটি ↗')
+  el('helpTitle').textContent=t('Demo help and privacy','ডেমো সহায়তা ও গোপনীয়তা')
+  el('helpText').textContent=t('Use sample grades only. This server shares one practice account. Press Enter in the terminal for a new ticket. Stopping the server clears saved data. Reminders appear here only, using the sample clock. Never share tickets, passwords or grades in a support request.','শুধু নমুনা ফলাফল ব্যবহার করুন। এই সার্ভারে সবার জন্য একটি ডেমো অ্যাকাউন্ট। নতুন টিকিটের জন্য টার্মিনালে এন্টার চাপুন। সার্ভার বন্ধ করলে তথ্য মুছে যায়। অনুস্মারক শুধু এখানে নমুনা সময় অনুযায়ী দেখা যায়। সহায়তা চাইলে টিকিট, পাসওয়ার্ড বা ফলাফল শেয়ার করবেন না।')
   const pages=[t('Explore','খুঁজুন'),t('Shortlist','পছন্দ'),t('Tracker','অগ্রগতি'),t('Calendar','ক্যালেন্ডার')]
   el('nav').replaceChildren()
   pages.forEach((title,i)=>{

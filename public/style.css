@@ -20,6 +20,7 @@ main{width:min(92%,1220px);margin:auto;padding-bottom:80px}
 small{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:750}
 .hero{background:var(--brand);color:#fbf4e8;padding:0 4%;border-radius:12px;overflow:hidden}
 .hero div{max-width:620px;padding:14px 0}.hero img{width:38%;align-self:end}
+.hero img{aspect-ratio:450/200}
 h1,h2,h3{font-family:Cormorant,Hind,Georgia,serif;line-height:1.14;margin:0;font-weight:700}
 h1{font-size:clamp(38px,4.5vw,64px)}h2{font-size:32px}h3{font-size:25px}
 :lang(bn) :is(h1,h2,h3){line-height:1.35;font-family:Hind,sans-serif}
@@ -48,6 +49,9 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;color:var(--link)
 #jump{color:var(--link);font-weight:700;display:inline-block;padding:12px 0}
 .month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px;margin:16px 0;font-size:14px}
 .month>*{padding:8px 0;align-content:center;min-width:0}
+footer{border-top:1px solid var(--line);padding:26px 0;margin-top:32px}
+.sources{display:flex;flex-wrap:wrap;gap:8px 28px}
+.sources a{padding:10px 0;color:var(--link);font-weight:700;text-underline-offset:4px}
 .month [aria-pressed=true]{background:var(--gold);color:#38261b;outline:2px solid var(--ink)}
 header button{transition-property:transform}
 @media(min-width:741px){#jump:not(:focus){position:absolute;clip-path:inset(100%)}}
