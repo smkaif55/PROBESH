@@ -1,5 +1,9 @@
 # PROBESH · প্রবেশ
 
+**Phase 5 local release** · [Verification and known risks](docs/phase-5.md) · [Operations](docs/operations.md) · [API contract](backend/openapi.json)
+
+The clean release check passed 18 automated tests, a Chrome journey and a database restore drill. The higher-rate baseline hit the shared-address quota. Read the performance report before drawing conclusions about capacity. The project has no public deployment.
+
 A bilingual admissions planner for Bangladesh. The local demonstration uses three fictional programmes, two sample universities and a fixed clock of 21 December 2026 at 09:00 in Dhaka. A separate searchable directory links to three real institutions. Their links are independent of the sample rules, deadlines and recommendations. No university receives an application.
 
 ## Run locally
