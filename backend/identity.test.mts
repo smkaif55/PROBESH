@@ -11,7 +11,7 @@ import {cleanup} from './cleanup.mts'
 test('managed identity exchange, restricted roles and cleanup',async t=>{
   const db=new PGlite()
   t.after(()=>db.close())
-  for(const file of ['001.sql','002.sql','003.sql','004.sql']){
+  for(const file of ['001.sql','002.sql','003.sql','004.sql','005.sql']){
     await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
   }
   const issuer='https://issuer.invalid'

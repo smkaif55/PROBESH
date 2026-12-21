@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {api,digest} from './api.mts'
 
 const db=new PGlite()
-for(const file of ['001.sql','002.sql','003.sql','004.sql']){
+  for(const file of ['001.sql','002.sql','003.sql','004.sql','005.sql']){
   await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
 }
 const id=randomUUID()

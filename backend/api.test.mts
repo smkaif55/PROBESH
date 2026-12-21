@@ -21,7 +21,7 @@ test('PostgreSQL profile boundary',async t=>{
   t.after(()=>db.close())
   await db.exec(await readFile(new URL('./001.sql',import.meta.url),'utf8'))
   await db.exec(await readFile(new URL('./002.sql',import.meta.url),'utf8'))
-  for(const file of ['003.sql','004.sql']) await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
+  for(const file of ['003.sql','004.sql','005.sql']) await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
   async function student(){
     const id=randomUUID(), token=randomBytes(32).toString('hex')
     await db.query('INSERT INTO students VALUES ($1)',[id])
@@ -35,13 +35,22 @@ test('PostgreSQL profile boundary',async t=>{
   const addr=server.address()
   if(!addr || typeof addr==='string') throw Error('missing address')
   const url='http://127.0.0.1:'+addr.port+'/api/v1/me/profile'
-  function request(token:string,body?:unknown){
-    return fetch(url,{
+  function request(token:string,body?:unknown,target=url){
+    return fetch(target,{
       method:body===undefined?'GET':'PUT',body:JSON.stringify(body),
       headers:{authorization:'Bearer '+token,'content-type':'application/json'}
     })
   }
   const grades={ssc:345,hsc:500,math:400}
+  const plan=url.replace('profile','plan')
+  const item={programme:'delta-cs',tasks:3,lead:5,saved:true,revision:0}
+  assert.equal((await request(a,item,plan)).status,200)
+  assert.equal((await request(a,item,plan)).status,409)
+  assert.deepEqual(await (await request(b,undefined,plan)).json(),[])
+  assert.equal((await request(b,{...item,student_id:a},plan)).status,400)
+  assert.equal((await request(b,{...item,lead:7},plan)).status,400)
+  assert.equal((await request(b,{...item,tasks:0},plan)).status,200)
+  assert.deepEqual(await (await request(a,undefined,plan)).json(),[{...item,revision:1}])
   assert.equal((await request(a,{...grades,math:501})).status,400)
   assert.equal((await request('')).status,401)
   assert.equal((await request('0'.repeat(64),grades)).status,401)

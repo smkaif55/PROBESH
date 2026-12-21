@@ -9,7 +9,7 @@ import {api,digest} from './api.mts'
 test('demo profile in Chrome', async t=>{
   const db=new PGlite()
   t.after(()=>db.close())
-  for(const file of ['001.sql','002.sql','003.sql','004.sql'])
+  for(const file of ['001.sql','002.sql','003.sql','004.sql','005.sql'])
     await db.exec(await readFile(new URL(file,import.meta.url),'utf8'))
   const id=randomUUID(), token=randomBytes(32).toString('hex')
   await db.query('INSERT INTO students VALUES ($1)',[id])

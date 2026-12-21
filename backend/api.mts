@@ -75,7 +75,8 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
         res.setHeader('Set-Cookie','probesh='+fresh+attrs+'1800')
         return reply(200,{authenticated:true})
       }
-      if(!logout && req.url!=='/api/v1/me/profile') return reply(404,{error:'not_found'})
+      const plan=req.url==='/api/v1/me/plan'
+      if(!logout && !plan && req.url!=='/api/v1/me/profile') return reply(404,{error:'not_found'})
       const token = cookie ?? bearer
       if(!token) return reply(401,{error:'unauthorized'})
       const key=digest(token)
@@ -86,6 +87,10 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
         return reply(200,{authenticated:false})
       }
       if(req.method==='GET'){
+        if(plan){
+          const {rows}=await query('SELECT programme,saved,tasks,lead,revision FROM ('+owner+') s LEFT JOIN plans USING(student_id) ORDER BY programme',[key])
+          return rows.length ? reply(200,rows.filter(row=>(row as {programme:string}).programme)) : reply(401,{error:'unauthorized'})
+        }
         const {rows}=await query('SELECT p.ssc,p.hsc,p.math FROM ('+owner+') s LEFT JOIN profiles p USING(student_id)',[key])
         return rows.length ? reply(200,rows[0]) : reply(401,{error:'unauthorized'})
       }
@@ -100,6 +105,24 @@ export function api(query:Query, identity:'demo'|ReturnType<typeof verifier>) {
       }
       let data
       try { data=JSON.parse(body) } catch { return reply(400,{error:'invalid_json'}) }
+      if(plan){
+        if(!data || Object.keys(data).sort().join(',')!=='lead,programme,revision,saved,tasks' ||
+          !['delta-cs','river-econ','river-lit'].includes(data.programme) || typeof data.saved!=='boolean' ||
+          !Number.isInteger(data.tasks)||data.tasks<0||data.tasks>7||![-1,0,1,5,10].includes(data.lead)||
+          !Number.isInteger(data.revision)||data.revision<0||data.revision>2147483646)
+          return reply(400,{error:'invalid_plan'})
+        const {rows}=await query(`WITH current_owner AS (${owner}), changed AS (
+          INSERT INTO plans(student_id,programme,saved,tasks,lead)
+          SELECT student_id,$2,$3,$4,$5 FROM current_owner WHERE $6::int=0 OR EXISTS
+            (SELECT 1 FROM plans p WHERE p.student_id=current_owner.student_id AND p.programme=$2)
+          ON CONFLICT(student_id,programme) DO UPDATE SET saved=excluded.saved,tasks=excluded.tasks,
+            lead=excluded.lead,revision=plans.revision+1 WHERE plans.revision=$6
+          RETURNING programme,saved,tasks,lead,revision
+        ) SELECT changed.* FROM current_owner LEFT JOIN changed ON true`,
+          [key,data.programme,data.saved,data.tasks,data.lead,data.revision])
+        if(!rows.length) return reply(401,{error:'unauthorized'})
+        return (rows[0] as {programme:string}).programme ? reply(200,rows[0]) : reply(409,{error:'stale'})
+      }
       if(!data || !['hsc,ssc','hsc,math,ssc'].includes(Object.keys(data).sort().join(',')) ||
          (data.math!=null && (!Number.isInteger(data.math)||data.math<0||data.math>500)) ||
          ![data.ssc,data.hsc].every(v=>Number.isInteger(v)&&v>=0&&v<=500))
