@@ -16,9 +16,11 @@ button{background:#096354;color:white;cursor:pointer}output{display:block;margin
 <header><b>PROBESH</b><button id="lang">বাংলা</button></header>
 <main>
 <small id="demo"></small><h1 id="heading"></h1><p id="info"></p>
-<label>SSC GPA ≥ 3.00<input autocomplete="off" inputmode="decimal" id="ssc"></label>
-<label>HSC GPA ≥ 3.50<input autocomplete="off" inputmode="decimal" id="hsc"></label>
-<button id="check"></button><output aria-live="polite" id="result"></output>
+<label>SSC GPA<input autocomplete="off" inputmode="decimal" id="ssc"></label>
+<label>HSC GPA<input autocomplete="off" inputmode="decimal" id="hsc"></label>
+<label><span id="subject"></span><input autocomplete="off" inputmode="decimal" id="math"></label>
+<button id="check"></button>
+<section aria-live="polite" id="result"></section>
 </main>
-<script src="rules.js"></script><script src="app.js"></script>
+<script src="demo.js"></script><script src="match.js"></script><script src="catalogue.js"></script>
 </html>
